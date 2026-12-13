@@ -1,0 +1,1312 @@
+// Schema do NÚCLEO da plataforma Aurea.
+// Multi-tenancy: DB compartilhado, isolamento por linha via `tenantId`.
+// Modelos de módulos de negócio (ex.: agendamento) entram em blocos próprios
+// quando cada módulo for especificado — sempre carregando `tenantId`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TenantStatus {
+  ativo
+  suspenso
+}
+
+enum SubscriptionStatus {
+  trial
+  ativa
+  suspensa
+  cancelada
+}
+
+enum UserRole {
+  owner
+  admin
+  operador
+}
+
+/// Estabelecimento assinante (tenant). Raiz do isolamento multi-tenant.
+model Tenant {
+  id        String       @id @default(uuid())
+  nome      String
+  slug      String       @unique
+  status    TenantStatus @default(ativo)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  /// Customer do Stripe (`cus_...`), criado no PRIMEIRO checkout e reusado sempre (0005).
+  /// `@unique` é invariante 1, não asseio: é por esta coluna que o webhook — anônimo —
+  /// resolve de qual tenant o evento fala. Se um customer pudesse apontar para dois tenants,
+  /// existiria um caminho para escrever cobrança no tenant errado.
+  stripeCustomerId String? @unique
+
+  users            User[]
+  subscriptions    Subscription[]
+  /// Conta Stripe Connect em que o estabelecimento RECEBE dos clientes (core/0020). Uma por tenant.
+  contaRecebimento ContaRecebimento?
+
+  @@map("tenants")
+}
+
+/// Usuário do lado do assinante (acessa o painel privado).
+model User {
+  id              String   @id @default(uuid())
+  tenantId        String
+  nome            String
+  // E-mail único GLOBALMENTE: identifica a conta no login (sem exigir o slug do
+  // estabelecimento). Um e-mail = uma conta = um tenant.
+  email           String   @unique
+  senhaHash       String
+  role            UserRole @default(operador)
+  /// Momento da última troca de senha (0007). Comparado com o `iat` do JWT dentro do
+  /// `ensureAuthenticated`: token emitido ANTES da troca deixa de valer. Sem isto, redefinir a
+  /// senha não expulsa ninguém — nem quem roubou a conta, que é justamente o caso em que a
+  /// pessoa está redefinindo.
+  ///
+  /// ⚠️ O `@default(now())` é REDE DE SEGURANÇA, não o caminho normal. Ele vira
+  /// `DEFAULT CURRENT_TIMESTAMP` no Postgres, ou seja, é carimbado pelo BANCO — enquanto o
+  /// `iat` é carimbado pelo NODE. Com a comparação truncada ao segundo, dois relógios fazem
+  /// qualquer atraso que cruze a fronteira do segundo virar uma inversão, e o desfecho é a
+  /// conta recém-criada ser expulsa na primeira requisição. Quem escreve esta coluna é o
+  /// serviço, com o relógio da aplicação (`ConfirmarCadastroService`, `RedefinirSenhaService`).
+  senhaAlteradaEm DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  tokensRedefinicaoSenha TokenRedefinicaoSenha[]
+
+  @@index([tenantId])
+  @@map("users")
+}
+
+/// Catálogo de módulos disponíveis no ecossistema Aurea.
+model ModuleCatalog {
+  key       String   @id
+  nome      String
+  descricao String?
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  planos PlanoCatalog[]
+
+  subscriptions Subscription[]
+
+  @@map("module_catalog")
+}
+
+/// Planos de um módulo (0005): básico, standard, premium.
+///
+/// Escopado por MÓDULO (`@@id([moduleKey, key])`) e não pela plataforma — decisão do Augusto,
+/// 2026-08-18. Bate com o ecossistema modular e com a assinatura já ser por
+/// `(tenantId, moduleKey)`: o módulo 2 terá os planos dele, com preços dele.
+///
+/// O VALOR não mora aqui, só o ponteiro (`stripePriceId`). Guardar o número no nosso banco
+/// criaria um segundo lugar para ele existir, e dois lugares divergem — o lojista veria um
+/// preço na tela e outro no checkout. O painel lê o valor do Stripe a cada consulta.
+model PlanoCatalog {
+  moduleKey String
+  /// `basico` | `standard` | `premium` (enum `PlanoKey` em @aurea/contracts).
+  key       String
+  nome      String
+  descricao String?
+
+  /// Ponteiro para o Stripe. Aceita `price_...` (o preço) ou `prod_...` (o produto, cujo
+  /// preço PADRÃO a API resolve) — o dashboard mostra o id do produto em destaque e esconde o
+  /// do preço, então exigir só um dos dois transformava um copiar-e-colar natural num erro
+  /// mudo: vitrine sem valor e checkout morrendo dentro do Stripe.
+  ///
+  /// `@unique` porque o webhook faz o caminho INVERSO — do preço que veio no evento para o
+  /// nosso plano. Sem unicidade, uma troca de plano feita no portal poderia resolver para
+  /// dois planos nossos.
+  stripePriceId String? @unique
+
+  /// Ordem de exibição no paywall (do mais barato ao mais caro).
+  ordem    Int     @default(0)
+  /// Plano sugerido na tela. Espera-se no máximo um por módulo.
+  destaque Boolean @default(false)
+  ativo    Boolean @default(true)
+
+  module ModuleCatalog @relation(fields: [moduleKey], references: [key])
+
+  @@id([moduleKey, key])
+  @@map("plano_catalog")
+}
+
+// ===========================================================================
+// MÓDULO: agendamento (feature 0001 — fundação/config).
+// Todas as tabelas carregam `tenantId` (+ índice) e NÃO têm FK com `Tenant`
+// (módulo desacoplado do core). Isolamento por tenant é garantido na aplicação.
+// ===========================================================================
+
+enum DiaSemana {
+  domingo
+  segunda
+  terca
+  quarta
+  quinta
+  sexta
+  sabado
+}
+
+/// Serviço oferecido pelo estabelecimento (nome, valor, duração, buffer).
+model Servico {
+  id            String   @id @default(uuid())
+  tenantId      String
+  nome          String
+  descricao     String?
+  valorCentavos Int
+  duracaoMin    Int
+  bufferMin     Int?
+  midiaKey      String? // chave no R2 (upload chega na 0005)
+  ativo         Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  profissionais ProfissionalServico[]
+  tipos         ServicoTipo[]
+  promocoes     PromocaoServico[]
+
+  @@index([tenantId])
+  @@map("agendamento_servicos")
+}
+
+/// Tipo reaproveitável (0025): uma pergunta ("Cor") cadastrada uma vez e vinculada a vários
+/// serviços. `multipla` é a forma de escolha — da natureza da pergunta, por isso mora no tipo.
+model Tipo {
+  id        String   @id @default(uuid())
+  tenantId  String
+  nome      String
+  /// false = o cliente escolhe uma opção; true = quantas quiser.
+  multipla  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  opcoes   OpcaoTipo[]
+  servicos ServicoTipo[]
+
+  @@index([tenantId])
+  @@map("agendamento_tipos")
+}
+
+/// Modo da observação de uma opção (0025, C12): o estabelecimento libera um campo de texto para
+/// quem escolhe a opção.
+enum ModoObservacao {
+  desligada
+  opcional
+  obrigatoria
+}
+
+/// Resposta possível de um tipo ("Loiro"), com acréscimo de preço e de duração (0025). Sempre lida
+/// com `tenantId` junto, além do `tipoId`.
+model OpcaoTipo {
+  id                String         @id @default(uuid())
+  tenantId          String
+  tipoId            String
+  tipo              Tipo           @relation(fields: [tipoId], references: [id], onDelete: Cascade)
+  nome              String
+  acrescimoCentavos Int            @default(0)
+  acrescimoMin      Int            @default(0)
+  ordem             Int
+  /// Se quem escolhe esta opção escreve uma observação (0025, C12). O TEXTO do cliente mora só na
+  /// cópia congelada do item (`ReservaServico.escolhas`).
+  observacao        ModoObservacao @default(desligada)
+
+  @@index([tenantId])
+  @@index([tipoId])
+  @@map("agendamento_tipo_opcoes")
+}
+
+/// Vínculo serviço × tipo (0025). `obrigatorio` mora AQUI: a mesma "Cor" pode ser obrigatória em
+/// "Pintar" e opcional em "Corte". Sempre lido com `tenantId` e com `tipo: { tenantId }`.
+model ServicoTipo {
+  tenantId    String
+  servicoId   String
+  tipoId      String
+  obrigatorio Boolean @default(false)
+  ordem       Int
+
+  servico Servico @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+  tipo    Tipo    @relation(fields: [tipoId], references: [id], onDelete: Cascade)
+
+  @@id([servicoId, tipoId])
+  @@index([tenantId])
+  @@index([tipoId])
+  @@map("agendamento_servico_tipos")
+}
+
+enum TipoDesconto {
+  percentual
+  valor
+}
+
+/// Promoção (agendamento/0044): desconto em serviços, num período de datas, em dias da semana e, opcionalmente, numa
+/// faixa de horário — tudo no fuso do tenant. Recurso Premium (`RECURSOS_DE_PLANO.promocoes`). Sem FK para `Tenant`,
+/// como os demais modelos do módulo. ⚠️ Só o CRUD (`services/promocoes/`) e o `PromocoesVigentesService` leem estas
+/// tabelas — travado em `promocoes.gate.spec.ts`.
+model Promocao {
+  id            String       @id @default(uuid())
+  tenantId      String
+  nome          String
+  tipoDesconto  TipoDesconto
+  /// percentual: 1..90; valor: centavos.
+  desconto      Int
+  todosServicos Boolean
+  /// "YYYY-MM-DD", dia civil no fuso do tenant. Texto (como os "HH:mm" da disponibilidade): comparação
+  /// lexicográfica = cronológica, sem o convite ao erro de fuso de um `@db.Date`.
+  dataInicio    String
+  dataFim       String
+  diasSemana    DiaSemana[]
+  /// "HH:mm" local; os dois ou nenhum.
+  horaInicio    String?
+  horaFim       String?
+  /// false = pausada.
+  ativa         Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  servicos PromocaoServico[]
+
+  @@index([tenantId])
+  @@index([tenantId, ativa, dataFim])
+  @@map("agendamento_promocoes")
+}
+
+/// Serviço de uma promoção (0044), quando ela não vale para todos. `tenantId` conferido na escrita.
+model PromocaoServico {
+  tenantId   String
+  promocaoId String
+  servicoId  String
+
+  promocao Promocao @relation(fields: [promocaoId], references: [id], onDelete: Cascade)
+  servico  Servico  @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+
+  @@id([promocaoId, servicoId])
+  @@index([tenantId])
+  @@index([tenantId, servicoId])
+  @@map("agendamento_promocao_servicos")
+}
+
+/// Tipo da chave do cliente da área de clientes (0042): e-mail; telefone nas reservas antigas sem e-mail.
+enum TipoChaveCliente {
+  email
+  telefone
+}
+
+/// Anotação da equipe sobre um cliente (agendamento/0045). Presa à CHAVE do cliente da área de clientes (0042), nunca
+/// ao `Consumidor` nem a uma reserva: a exclusão da conta (0041) não a apaga (é registro do estabelecimento, como as
+/// reservas). Só no painel — nunca no agendar, em notificação ou no admin. ⚠️ Só `services/anotacoes/` toca esta
+/// tabela, e só o roteador privado do módulo importa esses serviços — travado em `anotacoes.gate.spec.ts`. Sem FK para
+/// `Tenant` (como os demais modelos do módulo) nem para `User`: o autor é coluna solta, como
+/// `HistoricoNomeEstabelecimento.alteradoPor`.
+model AnotacaoCliente {
+  id         String           @id @default(uuid())
+  tenantId   String
+  chaveTipo  TipoChaveCliente
+  /// O e-mail (minúsculo) ou o telefone da `ChaveCliente`.
+  chaveValor String
+  texto      String
+  /// `User.id` de quem escreveu (o nome é lido na hora, por `{ id, tenantId }`).
+  autorId    String
+  criadaEm   DateTime         @default(now())
+  editadaEm  DateTime?
+
+  @@index([tenantId])
+  @@index([tenantId, chaveTipo, chaveValor, criadaEm])
+  @@map("agendamento_anotacoes_cliente")
+}
+
+/// Vínculo de um contato juntado a um cliente (agendamento/0048, 6ª fatia do #155): "a chave `chave*` aparece como o
+/// cliente `principal*`" NESTE estabelecimento. As reservas, os pagamentos e as notas NÃO são reescritos — a área de
+/// clientes agrupa pelo vínculo (`consultaClientes.ts`, `LEFT JOIN` com o `tenantId` no `ON`). Uma chave está em no
+/// máximo um grupo (único abaixo); a migration acrescenta um `CHECK` que impede o vínculo de uma chave com ela mesma.
+/// Guarda e-mail/telefone que já estão nas reservas do estabelecimento: a eliminação a pedido (0046) apaga as linhas do
+/// grupo; a exclusão de conta do consumidor (0041) não, como não apaga as reservas nem as anotações (o registro é do
+/// estabelecimento). Só `services/juncao/` toca (`juncao.gate.spec.ts`). Sem FK, como `AnotacaoCliente`.
+model VinculoCliente {
+  id             String           @id @default(uuid())
+  tenantId       String
+  chaveTipo      TipoChaveCliente
+  chaveValor     String
+  principalTipo  TipoChaveCliente
+  principalValor String
+  /// `User.id` do dono que juntou.
+  autorId        String
+  criadoEm       DateTime         @default(now())
+
+  @@unique([tenantId, chaveTipo, chaveValor])
+  @@index([tenantId, principalTipo, principalValor])
+  @@map("agendamento_vinculos_cliente")
+}
+
+/// Registro de uma eliminação dos dados de um cliente (agendamento/0046, P4). APPEND-ONLY no banco (triggers da migration
+/// `*_0046_eliminacao_cliente`, travados por `core/trilhasAppendOnly.gate.spec.ts`). NUNCA guarda dado do cliente — nem
+/// nome, nem e-mail, nem telefone, nem hash da chave: só que houve uma eliminação, quem fez e as contagens. Só o
+/// `EliminarClienteService` escreve (`eliminacao.gate.spec.ts`). Sem FK para `Tenant` nem para `User`, como os demais.
+model EliminacaoCliente {
+  id              String   @id @default(uuid())
+  tenantId        String
+  /// `User.id` do dono que eliminou (coluna solta, como `AnotacaoCliente.autorId`).
+  autorId         String
+  reservas        Int
+  pagamentos      Int
+  anotacoes       Int
+  cadastroApagado Boolean
+  criadaEm        DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("agendamento_eliminacoes_cliente")
+}
+
+/// Profissional/recurso que executa serviços (pessoa, cadeira, sala…).
+model Profissional {
+  id                   String   @id @default(uuid())
+  tenantId             String
+  nome                 String
+  ativo                Boolean  @default(true)
+  /// true = segue o expediente geral do estabelecimento (ao vivo); false = específico. (0007)
+  segueExpedienteGeral Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  servicos        ProfissionalServico[]
+  disponibilidade DisponibilidadeSemanal[]
+
+  @@index([tenantId])
+  @@map("agendamento_profissionais")
+}
+
+/// N:N entre profissional e serviço (quem executa o quê).
+model ProfissionalServico {
+  tenantId       String
+  profissionalId String
+  servicoId      String
+
+  profissional Profissional @relation(fields: [profissionalId], references: [id], onDelete: Cascade)
+  servico      Servico      @relation(fields: [servicoId], references: [id], onDelete: Cascade)
+
+  @@id([profissionalId, servicoId])
+  @@index([tenantId])
+  @@index([servicoId])
+  @@map("agendamento_profissional_servico")
+}
+
+/// Faixa de expediente semanal recorrente. `profissionalId` nulo = expediente GERAL
+/// do estabelecimento (tenant), seguido pelos profissionais com `segueExpedienteGeral`. (0007)
+model DisponibilidadeSemanal {
+  id             String    @id @default(uuid())
+  tenantId       String
+  profissionalId String?
+  diaSemana      DiaSemana
+  horaInicio     String // "HH:mm" local do tenant
+  horaFim        String
+  createdAt      DateTime  @default(now())
+
+  profissional Profissional? @relation(fields: [profissionalId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([profissionalId])
+  @@map("agendamento_disponibilidade")
+}
+
+/// Bloqueio pontual (data/período). `profissionalId` nulo = estabelecimento inteiro.
+model Bloqueio {
+  id             String   @id @default(uuid())
+  tenantId       String
+  profissionalId String?
+  inicio         DateTime
+  fim            DateTime
+  observacao     String?
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([profissionalId])
+  @@map("agendamento_bloqueios")
+}
+
+/// Config do módulo por tenant (1 linha por tenant; PK = tenantId).
+model AgendamentoConfig {
+  tenantId                 String              @id
+  timezone                 String              @default("America/Sao_Paulo")
+  antecedenciaMinHoras     Int                 @default(0)
+  antecedenciaMaxDias      Int                 @default(60)
+  bufferPadraoMin          Int                 @default(0)
+  atendeFeriadosNacionais  Boolean             @default(false)
+  // Carrinho (0009): permite o mesmo serviço repetido num agendamento (ex.: sessão dupla).
+  permiteServicosRepetidos Boolean             @default(false)
+  // Atendimento simultâneo (0049, #94): itens sobrepostos com profissionais DIFERENTES passam. Lida na hora (hold,
+  // reagendar). Salva pelo `PUT /config` geral; exposta como booleano na personalização pública.
+  permiteAtendimentoSimultaneo Boolean         @default(false)
+  // Notificações (0006 → 0014): MINUTOS antes do atendimento para cada lembrete (até 3; 10..43200;
+  // lista vazia = desliga). SEM @default: o default [1440] (24h) vive no contrato
+  // (@aurea/contracts) e é sempre enviado no upsert; declarar default aqui geraria drift com a
+  // migration (que dropa o DB default após backfillar as linhas existentes).
+  lembretesMinutosAntes    Int[]
+  /// Pagamento online (0029, D4). Só o dono muda (`PUT /config/pagamento-online`), e ligar exige a conta
+  /// de recebimento com `podeCobrar`. O `PUT /config` geral NÃO toca este campo.
+  pagamentoOnline          ModoPagamentoOnline @default(desligado)
+  /// 0030 (H1): até quantas horas antes do atendimento o cliente que cancela recebe o preço de volta (D6). Só o dono
+  /// muda (`PUT /config/pagamento-online`); o `PUT /config` geral não toca.
+  prazoReembolsoHoras      Int                 @default(24)
+  /// 0032: avisos por e-mail ao DONO do estabelecimento — nova reserva (#151) e cancelamento pelo cliente (#152).
+  /// Padrão ligado; o worker relê na hora do envio. Salvos pelo `PUT /config` geral.
+  avisoNovaReserva         Boolean             @default(true)
+  avisoCancelamentoCliente Boolean             @default(true)
+  createdAt                DateTime            @default(now())
+  updatedAt                DateTime            @updatedAt
+
+  @@map("agendamento_config")
+}
+
+/// Personalização white-label por tenant (1 linha por tenant; PK = tenantId). Feature
+/// 0008. Tudo tem PADRÃO (identidade aurea): a `corPrimaria` nasce em aurea-500; `rotulos`
+/// guarda SÓ os overrides (defaults vivem em @aurea/contracts). `logoKey`/`iconeFundoKey`
+/// são as chaves no R2 (passo final); `midiaPrefixo` é um prefixo OPACO por tenant para as
+/// chaves do R2 — mantém o `tenantId` fora da URL pública da imagem.
+model PersonalizacaoAgendamento {
+  tenantId           String   @id
+  corPrimaria        String   @default("#6366F1")
+  iconePreset        String   @default("aurea")
+  // Gênero gramatical dos termos (para o artigo concordar na tela pública): "m" | "f".
+  servicoGenero      String   @default("m")
+  profissionalGenero String   @default("m")
+  rotulos            Json     @default("{}")
+  // Forma da interface (core/0047): "reta" | "suave" | "redonda". String como o `iconePreset`; o mapper normaliza.
+  forma              String   @default("suave")
+  logoKey            String?
+  iconeFundoKey      String?
+  midiaPrefixo       String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@map("agendamento_personalizacao")
+}
+
+/// Estado de uma reserva do consumidor-final (0003).
+enum StatusReserva {
+  hold
+  confirmada
+  cancelada
+}
+
+/// Reserva do consumidor-final (anônimo). É o PORTADOR de um CARRINHO de 1..N itens (0009):
+/// status, dados do consumidor, token self-service e TTL do hold. A OCUPAÇÃO e os instantes
+/// vivem nos ITENS (`ReservaServico`). O hold é segurado atomicamente no Redis durante o
+/// checkout (TTL); a linha guarda o estado. `token` (opaco) é o self-service anônimo — sempre
+/// lido com `tenantId` junto.
+model Reserva {
+  id                 String        @id @default(uuid())
+  tenantId           String
+  status             StatusReserva @default(hold)
+  consumidorNome     String? // preenchido no confirmar
+  consumidorTelefone String? // E.164; canal primário (confirmação/lembrete)
+  /// Minúsculo e aparado (0024, #112a): é a chave que liga a reserva a "Minhas reservas" do
+  /// consumidor da sessão — sempre lida com `tenantId` junto (índice abaixo).
+  consumidorEmail    String?
+  token              String        @unique // self-service (gerado no hold, revelado no confirmar)
+  expiraEm           DateTime? // TTL do hold; null após confirmar
+  /// Falta (0043): quando o estabelecimento marcou que o cliente não veio; NULL = sem falta. Só conta se for igual
+  /// ou posterior ao início atual (uma marca anterior a um reagendar não vale). Reagendar limpa.
+  faltaEm            DateTime?
+  /// Eliminação dos dados do cliente (0046): quando o dono eliminou, a pedido do cliente, os dados dele. Nome, telefone
+  /// e e-mail ficam NULL para sempre e o texto das observações sai dos itens. NULL = reserva comum.
+  anonimizadaEm      DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  itens     ReservaServico[]
+  /// Pagamento online (0029), quando o cliente escolheu pagar agora.
+  pagamento PagamentoReserva?
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([tenantId, consumidorEmail])
+  @@map("agendamento_reservas")
+}
+
+/// Item de uma reserva/carrinho (0009): um serviço, com seu profissional e seu instante.
+/// `duracaoMin`/`valorCentavos` são SNAPSHOT feito no hold (registro histórico — editar o
+/// serviço depois não altera reservas). É a fonte da OCUPAÇÃO por profissional. SEMPRE carrega
+/// `tenantId` (isolamento) além da relação com a reserva pai.
+model ReservaServico {
+  id             String   @id @default(uuid())
+  tenantId       String
+  reservaId      String
+  reserva        Reserva  @relation(fields: [reservaId], references: [id], onDelete: Cascade)
+  servicoId      String
+  profissionalId String
+  inicio         DateTime // instante real (UTC no banco)
+  fim            DateTime
+  duracaoMin     Int // snapshot no hold
+  valorCentavos  Int // snapshot no hold (0025: já com os acréscimos das opções; 0044: já com o desconto)
+  /// Promoção (0044): o preço cheio (serviço + opções) e o nome da promoção no hold. Nulos = sem promoção. Snapshot:
+  /// mudar ou apagar a promoção não reescreve a reserva.
+  valorCheioCentavos Int?
+  promocaoNome       String?
+  ordem          Int // ordem de montagem no carrinho (exibição)
+  /// Escolhas congeladas no hold (0025): `[{ tipo, opcoes: [{ nome, acrescimoCentavos,
+  /// acrescimoMin }] }]`. Cópia, não referência — mexer no catálogo não reescreve a reserva. Lida
+  /// SEMPRE por `lerEscolhas` (@aurea/contracts), que tolera e valida.
+  escolhas       Json     @default("[]")
+  createdAt      DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([tenantId, profissionalId, inicio]) // ocupação por janela (índice-chave)
+  @@index([tenantId, reservaId])
+  @@map("agendamento_reserva_servicos")
+}
+
+/// Consumidor-final identificado NUM estabelecimento (0023, decisão P1: identidade por tenant).
+/// Um por (tenant, e-mail normalizado). Só nasce quando um código de acesso é confirmado — pedir
+/// código para um e-mail qualquer não cria linha aqui. Sem FK para `Tenant`, como os demais
+/// modelos do módulo.
+///
+/// ⚠️ A `Reserva` NÃO ganha `consumidorId`: pela decisão P3, o vínculo com as reservas (0024) é o
+/// e-mail provado, que também cobre as reservas anônimas feitas antes do primeiro acesso.
+model Consumidor {
+  id       String   @id @default(uuid())
+  tenantId String
+  email    String
+  /// Lembrados da última reserva confirmada COM sessão (D12). Já passaram pelo
+  /// `ConfirmarReservaInput` (`nomeExibivel`, E.164) na escrita da reserva.
+  nome     String?
+  telefone String?
+  criadoEm DateTime @default(now())
+
+  sessoes SessaoConsumidor[]
+
+  @@unique([tenantId, email])
+  @@map("agendamento_consumidores")
+}
+
+/// Código de acesso vivo de um (tenant, e-mail) — um por par; pedir de novo SOBRESCREVE (0023).
+/// Chaveado pelo e-mail e não pelo `Consumidor`, porque o cadastro pode ainda não existir.
+model CodigoAcessoConsumidor {
+  id            String   @id @default(uuid())
+  tenantId      String
+  email         String
+  /// HMAC-SHA256 de `tenantId:email:codigo`, com chave derivada do `JWT_SECRET` (D3). SHA-256
+  /// puro não serviria: com 10⁶ códigos possíveis, um dump se inverteria em milissegundos.
+  codigoHash    String
+  expiraEm      DateTime
+  /// Reservada ANTES de comparar (D4): palpites simultâneos não passam do teto.
+  tentativas    Int      @default(0)
+  ultimoEnvioEm DateTime @default(now())
+
+  @@unique([tenantId, email])
+  @@index([expiraEm])
+  @@map("agendamento_codigos_acesso")
+}
+
+/// Sessão do consumidor (0023, P4): opaca e guardada no servidor, então "Sair" revoga de verdade.
+/// O token em claro só existe no cookie `aurea.consumidor`.
+model SessaoConsumidor {
+  id           String   @id @default(uuid())
+  tenantId     String
+  consumidorId String
+  /// SHA-256 de `gerarToken()` (256 bits, `shared/infra/tokens`).
+  tokenHash    String   @unique
+  expiraEm     DateTime
+  renovadaEm   DateTime @default(now())
+  criadoEm     DateTime @default(now())
+
+  consumidor Consumidor @relation(fields: [consumidorId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([consumidorId])
+  @@index([expiraEm])
+  @@map("agendamento_sessoes_consumidor")
+}
+
+/// Assinatura de um módulo por um tenant = o entitlement.
+model Subscription {
+  id          String             @id @default(uuid())
+  tenantId    String
+  moduleKey   String
+  status      SubscriptionStatus @default(trial)
+  trialEndsAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  /// Plano em vigor. Nasce em `basico` porque é o que o TESTE libera (decisão do Augusto,
+  /// 2026-08-18): preferimos nunca tirar recurso de ninguém — o que o lojista vê no teste é o
+  /// que ele continua tendo se assinar o degrau de entrada. Depois do checkout, quem manda é o
+  /// preço que veio do Stripe, mapeado de volta pelo `PlanoCatalog`.
+  /// ⚠️ É o ÚNICO campo de plano da assinatura, e a 0006 chegou a ter um segundo
+  /// (`planoPretendido`, o degrau escolhido no formulário de cadastro) que foi removido antes
+  /// do merge. Se a ideia voltar: aquele campo era escrito por uma rota ANÔNIMA e ficava aqui
+  /// do lado, mesmo tipo e nome parecido — bastava uma trava por plano ler o vizinho errado
+  /// para o paywall passar a ser concedido por formulário.
+  planoKey String @default("basico")
+
+  // --- Cobrança pelo Stripe (0005). Tudo anulável: assinatura em teste nunca passou por aqui.
+  stripeSubscriptionId String? @unique
+
+  /// Fim do período JÁ PAGO (`current_period_end`). Duplo papel, os dois em
+  /// `derivarEstadoAssinatura`: TETO do acesso pago (senão um `past_due` que nunca termina
+  /// vira acesso grátis eterno) e ÂNCORA da carve-out depois que a assinatura encerra.
+  fimDoPeriodo DateTime?
+
+  /// Cancelou, mas o período pago ainda corre. Só para a UI contar a história certa — o corte
+  /// acontece quando o Stripe manda `subscription.deleted`, no fim do período.
+  cancelaNoFimDoPeriodo Boolean @default(false)
+
+  /// A cobrança falhou e o Stripe está retentando. AVISO, não corte: não entra na decisão de
+  /// `liberado` em ponto nenhum. Quem tem calendário de retentativa é o Stripe.
+  pagamentoPendente Boolean @default(false)
+
+  /// A cobrança está PAUSADA no Stripe (`pause_collection`, core/0035). Espelho, escrito só pelo
+  /// `AplicarAssinaturaStripeService`. Quem decide a pausa é o `Tenant.status` (suspenso ⇒ pausada):
+  /// o admin não escreve aqui, pede ao Stripe (`ConvergirCobrancaDoTenantService`) e a escrita
+  /// chega pelo caminho único. ⚠️ NÃO entra em `derivarEstadoAssinatura`: quem corta o suspenso é o
+  /// `withTenant`, e a pausa não concede nem tira acesso.
+  cobrancaPausada Boolean @default(false)
+
+  /// Última vez que PERGUNTAMOS ao Stripe sobre esta assinatura (0013) — mesmo que nada tenha
+  /// mudado, e **mesmo que a pergunta tenha falhado**. É cooldown, não registro de sucesso: se
+  /// só carimbasse o acerto, um erro do gateway deixaria a linha sem freio nenhum e o próximo
+  /// request tentaria de novo, martelando o Stripe justamente quando ele já está recusando.
+  ///
+  /// ⚠️ NÃO confundir com `sincronizadoEm`, que é carimbo de ORDEM e só anda quando uma verdade
+  /// mais nova é aplicada. Os dois precisam existir separados: se a ressincronização avançasse
+  /// o `sincronizadoEm` a cada rodada, o sinal "há quanto tempo não ouvimos o Stripe" — que foi
+  /// o que diagnosticou o incidente de 2026-09-24 — ficaria permanentemente fresco e cego.
+  ///
+  /// Nulo em toda linha existente, e isso é o comportamento desejado, não efeito colateral: no
+  /// rodízio da varredura (`orderBy reconciliadoEm asc, nulls first`) elas vêm primeiro.
+  reconciliadoEm DateTime?
+
+  /// Carimbo (`event.created`) do último evento de ASSINATURA aplicado — guarda de ordem.
+  /// O Stripe não garante ordem de entrega, e sem isto um `subscription.updated` atrasado
+  /// ressuscitaria um cancelamento. Bug de dinheiro, e silencioso.
+  sincronizadoEm DateTime?
+
+  /// Idem para o último evento de FATURA. Trilha SEPARADA de propósito: os dois fluxos são
+  /// independentes, e um carimbo único faria um bloquear o outro.
+  cobrancaSincronizadaEm DateTime?
+
+  tenant Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  module ModuleCatalog @relation(fields: [moduleKey], references: [key])
+
+  @@unique([tenantId, moduleKey])
+  @@index([tenantId])
+  @@map("subscriptions")
+}
+
+/// Ledger de idempotência dos webhooks do Stripe (0005).
+///
+/// ⚠️ ÚNICO modelo do sistema sem `tenantId` OBRIGATÓRIO, e a exceção é deliberada: isto é
+/// dado de PLATAFORMA (o que o gateway nos entregou), não dado de tenant. O `tenantId` aqui
+/// é auditoria — "qual tenant este evento afetou" — e NUNCA escopo de consulta; nenhuma
+/// leitura de dado de tenant passa por esta tabela. Registrado na spec 0005 § Invariantes 1.
+///
+/// A PK é o `event.id` do Stripe: a idempotência é garantida pelo BANCO, não por um
+/// "consulta e depois escreve". A reentrega do Stripe é garantida acontecer, e duas entregas
+/// simultâneas não podem ambas concluir que o registro não existe.
+///
+/// O payload NÃO é guardado: nada de dado de cartão ou de cliente entra aqui.
+model StripeWebhookEvent {
+  /// `evt_...` do Stripe.
+  id         String   @id
+  tipo       String
+  tenantId   String?
+  /// aplicado | ignorado | fora_de_ordem | sem_tenant | tenant_divergente
+  resultado  String
+  recebidoEm DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("stripe_webhook_events")
+}
+
+/// Cadastro aguardando confirmação de e-mail (0006).
+///
+/// ⚠️ SEGUNDO modelo do sistema sem `tenantId`, e a exceção é DECLARADA (spec 0006
+/// § Invariantes 1) — o que a torna aceitável é ser deliberada, não descoberta depois.
+/// Aqui o argumento é mais forte que o do `StripeWebhookEvent`: aquele *poderia* carregar
+/// `tenantId` e carrega, para auditoria; este **não pode**, porque existe precisamente
+/// enquanto o tenant ainda não existe. Um `tenantId` aqui seria mentira, não omissão.
+/// Nunca escopa consulta: é lido por `tokenHash` (confirmar) e por `email` (reenviar), e a
+/// linha é destruída dentro da transação que cria o tenant.
+///
+/// POR QUE ESTE MODELO EXISTE, em vez de criar o tenant e bloquear o acesso até confirmar:
+/// `User.email` é `@unique` GLOBAL. No desenho "cria e barra", um POST anônimo com o e-mail
+/// de outra pessoa queimaria aquele endereço PARA SEMPRE — o dono real nunca mais
+/// conseguiria se cadastrar —, e o mesmo valeria para agachar um slug. Aqui nada nasce no
+/// domínio antes da prova de posse da caixa de entrada.
+model CadastroPendente {
+  id                  String   @id @default(uuid())
+  /// Normalizado (trim + minúsculo). `@unique` = um pendente por endereço: recadastrar
+  /// sobrescreve em vez de acumular, e é o que impede a tabela de virar amplificador.
+  email               String   @unique
+  nomeEstabelecimento String
+  nome                String
+  /// bcrypt, como no `User`. Senha em claro não existe em repouso em lugar nenhum.
+  senhaHash           String
+  /// SHA-256 do token. O valor em claro só existe no e-mail: um dump do banco não confirma
+  /// cadastro de ninguém. A busca é por igualdade do hash inteiro, então não há oráculo de
+  /// prefixo e comparação de tempo constante é desnecessária.
+  tokenHash           String   @unique
+  expiraEm            DateTime
+  /// Camada, NÃO a defesa principal: conta envios deste cadastro. Nunca é zerado por um
+  /// re-POST (`increment`, jamais linha recriada) — senão o teto vira decorativo, que foi
+  /// exatamente o achado A1 do `invariantes-guard`. Quem fecha e-mail-bombing de verdade é
+  /// o teto POR DESTINO em Redis (`EnviarEmailService`), fora do alcance de quem ataca.
+  /// O desfazer de um envio que não saiu só o devolve quando o destino não foi gasto
+  /// (`"throttle"`, Redis fora): numa queda do SMTP ele fica somado e continua limitando
+  /// o gasto do orçamento por destino (core/0032, #208). Teto e intervalo moram no `where`
+  /// das escritas do cadastro e do reenvio (#194).
+  envios              Int      @default(1)
+  ultimoEnvioEm       DateTime @default(now())
+  criadoEm            DateTime @default(now())
+
+  @@index([expiraEm])
+  @@map("cadastros_pendentes")
+}
+
+/// Token de redefinição de senha (0007) — o portador do link de "esqueci minha senha".
+///
+/// INVARIANTE 1 — este modelo carrega `tenantId` e **não precisa de exceção declarada**, ao
+/// contrário dos dois anteriores sem tenant. Vale registrar o contraste, porque ele mostra que
+/// a regra tem conteúdo: o `StripeWebhookEvent` (0005) *poderia* carregar e carrega
+/// opcionalmente; o `CadastroPendente` (0006) **não pode**, porque existe justamente enquanto o
+/// tenant ainda não existe; aqui o token aponta para um `User`, e todo `User` tem tenant.
+/// O valor vem de `user.tenantId` lido no servidor — nunca do corpo da requisição anônima.
+model TokenRedefinicaoSenha {
+  id String @id @default(uuid())
+
+  tenantId String
+  /// `@unique`: uma linha viva por conta. Pedir o link de novo SOBRESCREVE e mata o anterior —
+  /// dois links válidos ao mesmo tempo seriam duas credenciais para a mesma conta, sem ganho.
+  /// Se o e-mail novo não sai, o desfazer devolve o token anterior (core/0031, #201): o link
+  /// que está na caixa volta a valer. Nunca há dois válidos; só muda qual vale.
+  userId   String @unique
+
+  /// SHA-256 do token. O valor em claro só existe no e-mail: um dump do banco não redefine a
+  /// senha de ninguém. A busca é por igualdade do hash inteiro, então não há oráculo de prefixo
+  /// e comparação de tempo constante seria cerimônia.
+  tokenHash String   @unique
+  expiraEm  DateTime
+
+  /// Teto de envios deste pedido (`MAX_ENVIOS_REDEFINICAO` = 3). ⚠️ É `increment`, NUNCA linha
+  /// recriada — foi exatamente aí que o teto da 0006 virava decorativo (achado A1 do
+  /// `invariantes-guard`). A conferência mora no `where` da rotação (core/0031, #204), não só na
+  /// leitura: dois pedidos simultâneos não passam os dois. O desfazer só devolve o envio (ou
+  /// apaga a linha recém-criada) quando o teto por destino NÃO foi gasto — senão o teto por
+  /// conta deixaria de limitar o orçamento por destino.
+  ///
+  /// O número fica ABAIXO do teto por destino (`NOTIF_DESTINO_LIMITE` = 5) de propósito: os
+  /// dois e-mails do core dividem o mesmo orçamento por endereço, e assim um atacante não
+  /// esgota a caixa da vítima sozinho.
+  envios        Int      @default(1)
+  ultimoEnvioEm DateTime @default(now())
+  criadoEm      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([expiraEm])
+  @@map("tokens_redefinicao_senha")
+}
+
+// ============================================================================
+// ÁREA ADMINISTRATIVA DA PLATAFORMA (0008)
+//
+// ⚠️ Os três modelos abaixo são o 3º, 4º e 5º SEM `tenantId` obrigatório, e as exceções são
+// declaradas — o que as torna aceitáveis é serem deliberadas, não descobertas depois. Vale
+// registrar a escada, porque ela mostra que a regra tem conteúdo:
+//
+//   `StripeWebhookEvent` (0005) — PODERIA ter dono e tem, opcional, para auditoria.
+//   `CadastroPendente`   (0006) — NÃO PODE ter, porque existe enquanto o tenant não existe.
+//   `PlatformAdmin`      (0008) — NÃO PODE ter, e é o argumento mais forte da série: a conta
+//                                 de plataforma não pertence a estabelecimento nenhum. Um
+//                                 `tenantId` aqui seria mentira, não omissão.
+// ============================================================================
+
+/// Conta de super-admin da SeabraTech (0008).
+///
+/// ⚠️ **Tabela própria, e não um `UserRole` novo.** Todo `User` tem `tenantId` OBRIGATÓRIO,
+/// então um super-admin como linha de `User` seria membro de um estabelecimento qualquer com
+/// poder sobre todos — exatamente o tipo de coisa que se lê errado seis meses depois. Decisão
+/// **D2** do Augusto no gate de 2026-08-18.
+///
+/// Nada aqui participa do isolamento por tenant: esta linha não é dado de ninguém, é a
+/// identidade de quem opera a plataforma.
+model PlatformAdmin {
+  id        String @id @default(uuid())
+  /// Normalizado (trim + minúsculo), como no `User`. `@unique` = uma conta por endereço.
+  email     String @unique
+  nome      String
+  /// bcrypt custo 10, o mesmo do `User`. Senha em claro não existe em repouso.
+  senhaHash String
+
+  /// Momento da última troca de senha, comparado com o `iat` do JWT no `ensureAdmin`.
+  ///
+  /// ⚠️ **SEM `@default(now())`, de propósito.** No `User` a coluna tem o default como rede de
+  /// segurança, com um comentário avisando que não é o caminho normal (achado C1 da 0007). Aqui
+  /// a coluna nasce DEPOIS da lição, então nem a rede existe: `@default(now())` vira
+  /// `DEFAULT CURRENT_TIMESTAMP`, ou seja, o relógio do BANCO — enquanto o `iat` é carimbado
+  /// pelo NODE. Com a comparação truncada ao segundo, dois relógios fazem qualquer atraso que
+  /// cruze a fronteira do segundo virar uma inversão, e o desfecho é a sessão recém-emitida ser
+  /// recusada. Quem escreve esta coluna é o CLI, com o relógio da aplicação.
+  senhaAlteradaEm DateTime
+
+  /// Desligar sem apagar. `ensureAdmin` confere a cada requisição, então tirar o acesso vale na
+  /// requisição seguinte — e a trilha do que a conta fez continua de pé.
+  ativo Boolean @default(true)
+
+  /// Segredo TOTP **cifrado** (AES-256-GCM, chave em `ADMIN_TOTP_KEY`, fora do banco).
+  /// `null` = ainda não ativou, e sem ativar não existe sessão (critério 3).
+  ///
+  /// ⚠️ Guardar em claro faria um dump do banco entregar o segundo fator inteiro, e o 2FA
+  /// passaria a proteger só contra senha vazada — metade do que ele existe para fazer.
+  totpSecretCifrado String?
+  totpAtivadoEm     DateTime?
+
+  /// Bloqueio POR CONTA do segundo fator (decisão **D9**).
+  ///
+  /// ⚠️ É isto que fecha o TOTP, e **não** o rate-limit por IP: são 10^6 combinações numa
+  /// janela de 30s e rotacionar IP é barato. O limitador por IP existe para custo e varredura.
+  falhasTotp   Int       @default(0)
+  bloqueadoAte DateTime?
+
+  /// Passo de tempo (`floor(epoch / 30)`) do último código TOTP CONSUMIDO por uma reautenticação de gestão de
+  /// contas (core/0044, anti-replay). Um código casa um passo; um passo igual ou anterior é recusado — um código,
+  /// uma escrita. `null` = nenhuma reautenticação ainda. O login não consome (ver o docstring de `reautenticarAdmin`).
+  totpUltimoPasso Int?
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  codigosRecuperacao CodigoRecuperacaoAdmin[]
+
+  @@map("platform_admins")
+}
+
+/// Código de recuperação do super-admin (0008) — o quebra-vidro de quem perdeu o telefone.
+///
+/// Existe porque **acima do super-admin não há ninguém para destrancar**. Sem ele, perder o
+/// aparelho com o app autenticador significaria voltar ao `psql`, que é justamente o que esta
+/// spec veio abolir.
+///
+/// Reusa `gerarToken`/`hashToken` de `shared/infra/tokens/tokenOpaco.ts`: 128 bits de
+/// aleatoriedade, SHA-256 em repouso, busca por igualdade do hash inteiro. Não tem prazo — ao
+/// contrário dos outros dois usos do mecanismo — porque não viaja por e-mail: é exibido uma
+/// única vez na ativação e o portador é o dono.
+///
+/// **Uso único** por deleção condicional dentro da transação que emite a sessão, mesmo desenho
+/// do `ConfirmarCadastroService` e do `RedefinirSenhaService`.
+model CodigoRecuperacaoAdmin {
+  id         String   @id @default(uuid())
+  adminId    String
+  codigoHash String   @unique
+  criadoEm   DateTime @default(now())
+
+  admin PlatformAdmin @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId])
+  @@map("codigos_recuperacao_admin")
+}
+
+/// Trilha de auditoria da área administrativa (0008). **Append-only.**
+///
+/// ⚠️ `tenantId` aqui é **ALVO** — "qual estabelecimento esta ação afetou" — e **NUNCA escopo
+/// de consulta**. Mesma exceção do `StripeWebhookEvent` (0005): nenhuma leitura de dado de
+/// tenant passa por esta tabela.
+///
+/// ## `adminId` é anulável, e a razão é o evento que mais importa
+///
+/// "Credenciais erradas" tem dois ramos: e-mail que existe com senha errada (há `adminId`) e
+/// **e-mail que não existe** (não há). O segundo é a assinatura de alguém **sondando** o login
+/// da plataforma — exatamente o que uma trilha de admin existe para mostrar. Com a coluna
+/// `NOT NULL`, ele não teria onde ser gravado, e as duas saídas seriam inventar um `adminId`
+/// (linhas que apontam para nada) ou não gravar (deixando de fora justamente a metade que
+/// detecta ataque). Achado **CR1** do `critique.md`.
+///
+/// Por isso `adminEmail` é **o e-mail TENTADO**, não "o e-mail do admin". Nos eventos com conta
+/// os dois coincidem; nos de sondagem só ele existe. Não confundir com desnormalização — essa
+/// existe em paralelo, para a trilha sobreviver ao admin ser removido.
+///
+/// ⚠️ Consequência: `adminEmail` recebe **string arbitrária de anônimo**. É normalizado e
+/// TRUNCADO no serviço; sem isso a tabela vira depósito de payload.
+///
+/// ## O alcance do "append-only", dito honestamente
+///
+/// É garantia de **código** (o serviço só expõe `registrar()`, que só faz `create`), de
+/// **teste** (`routes.gate.spec.ts` falha se `auditoriaAdmin.update|delete|…` ou SQL cru sobre
+/// `auditoria_admin` aparecerem no `src/`) e, desde a core/0034 (#50), de **banco**: triggers
+/// recusam UPDATE, DELETE e TRUNCATE de qualquer conexão do app (`*_0034_trilhas_append_only`).
+/// O trigger **não** resiste à credencial de dono (`DROP`/`DISABLE TRIGGER`), e o projeto tem uma
+/// `DATABASE_URL` só, com direitos de dono — o segundo papel de Postgres volta com o deploy (R-50
+/// da core/0034). Não vale escrever "trilha imutável" sem esta frase do lado.
+///
+/// LEITURA cross-tenant não entra aqui (decisão **D4**): vai para log estruturado da aplicação,
+/// declarado como não-fonte-de-verdade. A tabela só cresce com ação real; se a leitura entrasse,
+/// ela cresceria com navegação.
+model AuditoriaAdmin {
+  id String @id @default(uuid())
+
+  /// `null` quando não há conta atrás do evento — ver o bloco acima.
+  adminId    String?
+  /// O e-mail TENTADO. Sempre existe; nem sempre há conta atrás dele.
+  adminEmail String
+
+  /// Enum `AcaoAuditoria` em `@aurea/contracts`. Coluna livre no banco, como `planoKey`.
+  acao      String
+  /// ALVO da ação, nunca escopo de consulta.
+  tenantId  String?
+  motivo    String?
+  /// Categoria PÚBLICA da suspensão (core/0035, D6) — a que vai no e-mail ao lojista. `null` em
+  /// tudo que não é suspensão. Enum `CategoriaSuspensao` em `@aurea/contracts`; coluna livre.
+  categoria String?
+  /// E-mail da CONTA DE ADMIN que a ação afetou (core/0044): o alvo de `admin.criado`,
+  /// `admin.senha_redefinida`, `admin.desativado` e `admin.reativado`, pela interface ou pelo CLI.
+  /// `adminId`/`adminEmail` continuam sendo QUEM agiu. `null` em todo o resto e nas linhas
+  /// anteriores à 0044 (nelas o CLI gravava o alvo em `adminEmail`). Não é escopo de consulta.
+  alvoAdminEmail String?
+  /// `aplicado` | `sem_efeito` | `recusado`. A forma vem do `StripeWebhookEvent` (0005).
+  resultado String
+  ip        String?
+
+  criadoEm DateTime @default(now())
+
+  @@index([criadoEm])
+  @@index([tenantId])
+  @@index([adminId])
+  @@map("auditoria_admin")
+}
+
+/// Histórico do nome do estabelecimento (core/0016). APPEND-ONLY: só se insere, nunca se altera
+/// nem se apaga — travado por `core/tenants/estabelecimento.gate.spec.ts`, no modelo da `AuditoriaAdmin`
+/// e, desde a core/0034, pelos triggers do banco — com a mesma ressalva: não contra o dono (R-50).
+///
+/// `tenantId` aqui é ESCOPO (invariante 1): o autor é um `User` do próprio tenant, e é por isso
+/// que isto não mora na `AuditoriaAdmin`, onde `tenantId` é ALVO de um super-admin.
+///
+/// ⚠️ **Sem relação Prisma com `Tenant` nem com `User`, de propósito** (guard A4/A5):
+/// - relação abriria a escrita aninhada `tenant.update({ data: { historico: { deleteMany } } })`,
+///   que o gate por texto não enxerga;
+/// - `onDelete: Cascade` (o padrão da casa em `User`) apagaria a trilha junto com o tenant ou o
+///   autor — exatamente quando ela seria consultada.
+model HistoricoNomeEstabelecimento {
+  id           String   @id @default(uuid())
+  tenantId     String
+  nomeAnterior String
+  nomeNovo     String
+  /// `User.id` de quem alterou. Coluna solta, sem FK — ver acima.
+  alteradoPor  String
+  criadoEm     DateTime @default(now())
+
+  @@index([tenantId, criadoEm])
+  @@map("historico_nome_estabelecimento")
+}
+
+/// CONTA DE RECEBIMENTO (core/0020): a conta Stripe Connect em que o estabelecimento recebe dos
+/// clientes dele. Uma por tenant, para qualquer módulo que venha a cobrar (a 18b é o agendamento).
+///
+/// ⚠️ Escrita SÓ por `EscritorContaRecebimento` (gate `contaRecebimentoWriters.gate.spec.ts`).
+/// Nenhum código de pendência ou de recusa é guardado: o titular vê o detalhe no próprio Stripe.
+model ContaRecebimento {
+  tenantId             String    @id
+  tenant               Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// `acct_...`. `@unique` é invariante 1: é por esta coluna que o webhook Connect, anônimo,
+  /// resolve de qual tenant o evento fala. Uma conta não pode apontar para dois tenants.
+  stripeContaId        String    @unique
+  /// `details_submitted`.
+  cadastroEnviado      Boolean   @default(false)
+  /// `charges_enabled` — é o que decide `podeCobrar` (via `derivarEstadoContaRecebimento`).
+  cobrancasHabilitadas Boolean   @default(false)
+  /// `payouts_enabled`.
+  repassesHabilitados  Boolean   @default(false)
+  /// `capabilities.pix_payments === "active"`. Em conta com painel completo quem ativa é o lojista.
+  pixAtivo             Boolean   @default(false)
+  /// `requirements.disabled_reason` começa com `rejected.` — o Stripe recusou a conta.
+  recusada             Boolean   @default(false)
+  /// Tamanho da união de `currently_due` e `past_due`. Só a contagem, nunca os códigos.
+  pendenciasAbertas    Int       @default(0)
+  /// `requirements.current_deadline`.
+  prazoPendencias      DateTime?
+  /// Desconexão TERMINAL: só o evento assinado `account.application.deauthorized` grava.
+  desconectadaEm       DateTime?
+  /// Perda de acesso INFERIDA por releitura (`account_invalid` confirmado por `accounts.list`).
+  /// REVERSÍVEL: a conta continua sendo relida, e a primeira leitura que der certo limpa.
+  semAcessoDesde       DateTime?
+  /// Carimbo de ordem da última leitura aplicada (header `date` da resposta do Stripe, 0013).
+  /// Uma resposta mais velha não sobrescreve uma mais nova.
+  carimboStripeEm      DateTime?
+  /// Última leitura aplicada com sucesso — o "atualizado em" da tela.
+  sincronizadoEm       DateTime?
+  /// Cooldown da releitura oportunista, carimbado ANTES da chamada ao Stripe.
+  verificadoEm         DateTime?
+  /// De onde veio a conta (core/0041): `criada` pelo cadastro hospedado (0020) ou `vinculada` pelo OAuth (a conta que
+  /// o lojista já tinha). Decide entre o link de cadastro hospedado e "Abrir meu Stripe".
+  origem               OrigemContaRecebimento @default(criada)
+  /// Primeira leitura do Stripe com `charges_enabled` DESTA conta (core/0041, C12). MONOTÔNICO: nunca apagado enquanto
+  /// a linha for a mesma conta (zerado só quando passa a ser outra). É o que diz "esta conta já cobrou": uma conta que
+  /// já cobrou nunca é trocada (os reembolsos e contestações das reservas antigas dependem dela).
+  cobrancasHabilitadasDesde DateTime?
+  /// Quando a conexão ATUAL foi feita pelo vínculo (core/0041, C12c). O `account.application.deauthorized` de uma
+  /// conexão anterior (reentrega atrasada) não derruba a atual.
+  vinculadaEm          DateTime?
+  criadoEm             DateTime  @default(now())
+  atualizadoEm         DateTime  @updatedAt
+
+  @@map("conta_recebimento")
+}
+
+/// De onde veio a conta de recebimento (core/0041).
+enum OrigemContaRecebimento {
+  criada
+  vinculada
+}
+
+/// O `state` do OAuth do Connect (core/0041) — o pedido de vínculo de UMA conta Stripe existente, em voo.
+///
+/// Portador de uso único no padrão de `shared/infra/tokens/tokenOpaco.ts`: só o HASH (`stateHash`), preso ao
+/// estabelecimento E ao usuário que pediu, vence em 10 min, consumido por `deleteMany` condicional ANTES da troca do
+/// código no Stripe (trocar o mesmo código duas vezes REVOGA a conexão). Um pendente por estabelecimento
+/// (`tenantId @unique`): um pedido novo substitui o anterior. Escrita SÓ pelo `EscritorContaRecebimento` e pela limpeza
+/// (só por `expiraEm`) — gate `contaRecebimentoWriters.gate.spec.ts`. Sem relação Prisma (sem escrita aninhada).
+model EstadoOAuthRecebimento {
+  id        String   @id @default(uuid())
+  tenantId  String   @unique
+  /// `User.id` de quem pediu. Coluna solta: a linha vive minutos.
+  userId    String
+  stateHash String   @unique
+  expiraEm  DateTime
+  criadoEm  DateTime @default(now())
+
+  @@index([expiraEm])
+  @@map("estados_oauth_recebimento")
+}
+
+/// Ledger do webhook CONNECT (core/0020) — idempotência pelo `event.id`, como o da 0005.
+///
+/// ⚠️ Tabela PRÓPRIA de propósito: a 0013 usa a última linha de `stripe_webhook_events` como
+/// sinal de saúde do BILLING, e eventos de Connect lá mascarariam um silêncio real do Billing.
+///
+/// Ledger de PLATAFORMA, como o da 0005 — a mesma exceção declarada, repetida (spec 0020
+/// § Invariantes 1): `tenantId` é opcional, só de auditoria, e NUNCA escopa consulta.
+/// O payload NÃO é guardado.
+model StripeConnectEvento {
+  /// `evt_...` do Stripe.
+  id            String   @id
+  tipo          String
+  /// `event.account` (`acct_...`), quando veio.
+  stripeContaId String?
+  tenantId      String?
+  /// recebido | aplicado | desconectado | ignorado | sem_conta | conta_divergente | sem_acesso
+  /// | (0029) pagamento_confirmado | pagamento_pendente | pagamento_encerrado | pagamento_devolvido
+  /// | reembolso_atualizado | sem_pagamento | pagamento_divergente | conflito
+  /// | (0030) contestacao_registrada
+  resultado     String
+  recebidoEm    DateTime @default(now())
+
+  @@index([tenantId])
+  @@map("stripe_connect_eventos")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pagamento online na reserva (agendamento/0029, fatia 18b do #18).
+//
+// Duas tabelas: o pagamento DA RESERVA (1:1) e as SESSÕES de Checkout (1:N, no máximo 3). O dinheiro
+// vive na sessão — cada uma tem o próprio meio, valores, PaymentIntent e reembolso —, então um pagamento
+// que caia numa sessão substituída ou encerrada TEM linha e é devolvido, nunca retido.
+//
+// ⚠️ Escritas SÓ pelo `EscritorPagamentoReserva` (gate `pagamentoWriters.gate.spec.ts`), com `tenantId`
+// no `where` e transição condicional no status de origem. Sem FK para `Tenant`, como o resto do módulo.
+
+/// Modo de cobrança do estabelecimento (0029, D4).
+enum ModoPagamentoOnline {
+  desligado
+  opcional
+  obrigatorio
+}
+
+enum MeioPagamento {
+  cartao
+  pix
+}
+
+enum StatusPagamentoReserva {
+  em_andamento
+  pago
+  encerrado
+}
+
+enum MotivoEncerramentoPagamento {
+  expirado
+  falhou
+  no_local
+  conta_inacessivel
+  reserva_cancelada
+  limite
+}
+
+enum StatusSessaoPagamento {
+  /// Linha gravada; chamada ao Stripe em curso ou sem resposta (nenhuma URL entregue).
+  criando
+  /// Sessão criada, URL entregue.
+  aberta
+  /// Checkout concluído sem o dinheiro (Pix: QR gerado).
+  processando
+  paga
+  /// Expirada, recusada, substituída, cancelada — sem dinheiro.
+  encerrada
+  reembolso_pendente
+  reembolsada
+  /// O lojista reembolsa pelo painel do Stripe (aviso na Agenda).
+  reembolso_falhou
+}
+
+enum MotivoReembolso {
+  cancelada_pelo_estabelecimento
+  horario_indisponivel
+  valor_divergente
+  sessao_encerrada
+  estabelecimento_suspenso
+  /// 0030: o CLIENTE cancelou dentro do prazo do lojista — devolução PARCIAL (o preço; a taxa não volta, Q1).
+  cancelada_pelo_cliente
+  /// 0050: o DONO devolveu pelo painel uma reserva cancelada sem devolução (valor escolhido até o preço; a taxa e o
+  /// 1% não voltam).
+  cortesia
+}
+
+/// Contestação (chargeback/MED) de uma sessão paga (0030, H7). `consulta` = pré-disputa (warning_*): não bloqueia
+/// o reembolso integral. `aberta`/`perdida` bloqueiam qualquer reembolso automático.
+enum SituacaoContestacao {
+  consulta
+  aberta
+  ganha
+  perdida
+  encerrada
+}
+
+/// O pagamento online de uma reserva (0029). Os dados do consumidor ficam AQUI até a confirmação: gravá-los
+/// no hold faria um hold nunca confirmado aparecer em "Minhas reservas" e disparar e-mail de cancelamento.
+model PagamentoReserva {
+  id                    String                       @id @default(uuid())
+  tenantId              String
+  reservaId             String                       @unique
+  reserva               Reserva                      @relation(fields: [reservaId], references: [id], onDelete: Restrict)
+  status                StatusPagamentoReserva       @default(em_andamento)
+  motivoEncerramento    MotivoEncerramentoPagamento?
+  valorServicosCentavos Int
+  /// sha256 (hex) do `segredoHold`: a situação e a prova de dono conferem contra ele.
+  segredoHash           String
+  consumidorNome        String
+  consumidorTelefone    String
+  consumidorEmail       String
+  /// Sessão do consumidor (0023), para lembrar nome/telefone na confirmação.
+  consumidorId          String?
+  /// Primeira ida ao pagamento + 75 min (E2): nenhum prolongamento passa disto.
+  prazoMaximo           DateTime
+  /// Teto 3 (E2).
+  sessoesCriadas        Int                          @default(0)
+  sessaoPagaId          String?                      @unique
+  /// Cooldown da releitura pela situação.
+  verificadoEm          DateTime?
+  sessoes               SessaoPagamento[]
+  criadoEm              DateTime                     @default(now())
+  atualizadoEm          DateTime                     @updatedAt
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@map("agendamento_pagamentos")
+}
+
+/// Uma sessão de Checkout do Stripe (0029). `stripeContaId` é SNAPSHOT: o reembolso vai para a conta onde o
+/// PaymentIntent vive, mesmo depois de uma reconexão.
+model SessaoPagamento {
+  id                          String                @id @default(uuid())
+  tenantId                    String
+  pagamentoId                 String
+  pagamento                   PagamentoReserva      @relation(fields: [pagamentoId], references: [id], onDelete: Restrict)
+  stripeContaId               String
+  meio                        MeioPagamento
+  status                      StatusSessaoPagamento @default(criando)
+  taxaCentavos                Int
+  totalCentavos               Int
+  tarifaPlataformaCentavos    Int
+  tabelaTarifas               String
+  /// `expires_at` da sessão, fixado ANTES da chamada (a chave de idempotência é por sessão).
+  expiraEm                    DateTime
+  checkoutSessionId           String?               @unique
+  checkoutUrl                 String?
+  paymentIntentId             String?               @unique
+  pixExpiraEm                 DateTime?
+  pixInstrucoesUrl            String?
+  pagaEm                      DateTime?
+  motivoReembolso             MotivoReembolso?
+  reembolsoId                 String?               @unique
+  reembolsoSolicitadoEm       DateTime?
+  reembolsadaEm               DateTime?
+  /// Feito pelo lojista no Stripe dele (adotado ou declarado).
+  reembolsoExterno            Boolean               @default(false)
+  /// 0030 (H2): o prazo de devolução que o cliente viu ao pagar; null = sessões da 0029 (usa a config atual).
+  prazoReembolsoHoras         Int?
+  /// 0030: valor do reembolso PEDIDO; null = INTEGRAL (todos os motivos da 0029).
+  reembolsoValorCentavos      Int?
+  /// 0030: `refund_application_fee` do pedido (G1 e falhas = true; cancelamento pelo cliente = false, Q1).
+  reembolsoDevolveTarifa      Boolean               @default(true)
+  /// 0030: carimbos do histórico.
+  encerradaEm                 DateTime?
+  reembolsoFalhouEm           DateTime?
+  /// 0030 (#136): e-mail "pagamento devolvido" enfileirado (uma vez por sessão).
+  devolucaoAvisadaEm          DateTime?
+  contestacoes                ContestacaoPagamento[]
+  /// userId do dono que declarou "já devolvi" SEM prova no Stripe (conta inacessível).
+  reembolsoDeclaradoPor       String?
+  reembolsoDeclaradoEm        DateTime?
+  reembolsoTentativas         Int                   @default(0)
+  proximaTentativaEm          DateTime?
+  /// Código curto (saldo | conta_inacessivel | recusado_pelo_stripe | sem_resposta), nunca payload.
+  reembolsoFalha              String?
+  /// Devolver o 1% da plataforma é devido e ainda não foi feito (o job retenta).
+  tarifaPlataformaPendente    Boolean               @default(false)
+  tarifaPlataformaDevolvidaEm DateTime?
+  verificadoEm                DateTime?
+  criadoEm                    DateTime              @default(now())
+  atualizadoEm                DateTime              @updatedAt
+
+  @@index([tenantId])
+  @@index([tenantId, status])
+  @@index([pagamentoId])
+  @@index([status, expiraEm])
+  @@index([status, proximaTentativaEm])
+  @@map("agendamento_sessoes_pagamento")
+}
+
+/// Contestação de uma sessão paga (0030, #137). Escrita SÓ pelo `EscritorPagamentoReserva`. Os campos vêm da disputa
+/// RELIDA no Stripe com o `acct_` da sessão; a metadata nunca é lida. `stripeContaId` = o da sessão (releitura no job).
+model ContestacaoPagamento {
+  id              String              @id @default(uuid())
+  tenantId        String
+  sessaoId        String
+  sessao          SessaoPagamento     @relation(fields: [sessaoId], references: [id], onDelete: Restrict)
+  stripeContaId   String
+  stripeDisputeId String              @unique
+  situacao        SituacaoContestacao
+  /// O `status` cru do Stripe (log e mapeamento).
+  statusStripe    String
+  /// O `reason` do Stripe, só [a-z_] (senão "outro"); a tela traduz uma lista fechada.
+  motivo          String
+  valorCentavos   Int
+  prazoRespostaEm DateTime?
+  abertaEm        DateTime
+  encerradaEm     DateTime?
+  verificadoEm    DateTime?
+  criadoEm        DateTime            @default(now())
+  atualizadoEm    DateTime            @updatedAt
+
+  @@index([tenantId])
+  @@index([tenantId, situacao])
+  @@index([sessaoId])
+  @@index([situacao, prazoRespostaEm])
+  @@map("agendamento_contestacoes_pagamento")
+}

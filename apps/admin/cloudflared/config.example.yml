@@ -1,0 +1,19 @@
+# Exemplo de config do Cloudflare Tunnel para @aurea/admin.
+# O arquivo REAL fica fora do repo, em:
+#   %USERPROFILE%\.cloudflared\config-seabratechadmin.yml
+# O script `dev:tunnel` roda: cloudflared --config <esse-caminho> tunnel run
+#
+# IMPORTANTE: `tunnel` deve ser o nome/ID do tunnel dono do credentials-file
+# abaixo. Se não casarem, o cloudflared recusa a subir.
+#
+# ⚠️ A area administrativa e a superficie mais sensivel do Aurea. Ela ganhou tunnel
+# por decisao explicita (N2 da spec 0010) -- o argumento e que /admin/* ja esta na
+# internet pelo tunnel da api desde a 0008, e o front serve so JavaScript estatico.
+# Nao ligue este tunnel "por padrao" em outra maquina sem essa conversa.
+tunnel: <NOME-DO-TUNNEL-DO-ADMIN>
+credentials-file: %USERPROFILE%\.cloudflared\<UUID-DO-TUNNEL-DO-ADMIN>.json
+
+ingress:
+  - hostname: seabratech-admin.exemplo.dev
+    service: http://localhost:5175
+  - service: http_status:404

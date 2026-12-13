@@ -1,0 +1,14 @@
+# Exemplo de config do Cloudflare Tunnel para @aurea/agendar.
+# O arquivo REAL fica fora do repo, em:
+#   %USERPROFILE%\.cloudflared\config-seabratechagendar.yml
+# O script `dev:tunnel` roda: cloudflared --config <esse-caminho> tunnel run
+#
+# IMPORTANTE: `tunnel` deve ser o nome/ID do tunnel dono do credentials-file
+# abaixo. Se não casarem, o cloudflared recusa a subir.
+tunnel: <NOME-DO-TUNNEL-DO-AGENDAR>
+credentials-file: %USERPROFILE%\.cloudflared\<UUID-DO-TUNNEL-DO-AGENDAR>.json
+
+ingress:
+  - hostname: seabratech-agendar.exemplo.dev
+    service: http://localhost:5174
+  - service: http_status:404

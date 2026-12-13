@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * core/0048 — base visual do painel.
+ *
+ * Forma FIXA em "suave" (decisão 1 do laboratório): o painel nunca aplica a forma do estabelecimento. Os raios são os
+ * de `VALORES_FORMA.suave` (@aurea/ui), com o botão um pouco menos redondo (12 px) por ser uma ferramenta de trabalho.
+ * A prévia da Personalização aplica a forma escolhida só no contêiner dela (vars locais vencem as do :root).
+ */
+@layer base {
+  :root {
+    --raio-sm: 10px;
+    --raio-md: 14px;
+    --raio-lg: 20px;
+    --raio-botao: 12px;
+  }
+
+  body {
+    @apply font-sans antialiased;
+  }
+}
+
+/*
+ * Keyframes LOCAIS: o Tailwind só emite um keyframe do preset quando acha a utilidade `animate-*` correspondente no
+ * fonte. As utilidades abaixo não dependem disso. Toda entrada termina sem `transform` (`backwards`), para nenhum
+ * ancestral virar bloco de contenção de filhos `fixed` depois de animar (R3).
+ */
+@keyframes painel-esmaece {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes painel-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(var(--deslocamento-y, 8px));
+  }
+}
+@keyframes painel-toast-entra {
+  from {
+    opacity: 0;
+    transform: translateY(var(--deslocamento-toast, 16px));
+  }
+}
+@keyframes painel-tempo {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@layer utilities {
+  /* Troca de tela: só um esmaecer curto (as abas são irmãs — sem deslize lateral). */
+  .entra-tela {
+    animation: painel-esmaece 160ms ease-out backwards;
+  }
+  /* Lista que chega em cascata: 40 ms por item, até 6 (o resto chega junto). O `--i` vem do `style` do item. */
+  .cascata-item {
+    animation: painel-sobe 300ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(min(var(--i, 0), 6) * 40ms);
+  }
+  .toast-entra {
+    animation: painel-toast-entra 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .toast-tempo {
+    animation: painel-tempo 3800ms linear forwards;
+  }
+}
+
+/* Movimento reduzido: nada se desloca (as entradas leem estas vars) e a linha de tempo do toast fica parada. Escala e
+   pulso já usam `motion-safe:` nos componentes. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --deslocamento: 0px;
+    --deslocamento-y: 0px;
+    --deslocamento-toast: 0px;
+  }
+  .toast-tempo {
+    animation: none;
+  }
+}

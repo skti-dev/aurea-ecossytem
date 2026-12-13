@@ -1,0 +1,14 @@
+# Exemplo de config do Cloudflare Tunnel para @aurea/painel.
+# O arquivo REAL fica fora do repo, em:
+#   %USERPROFILE%\.cloudflared\config-seabratechpainel.yml
+# O script `dev:tunnel` roda: cloudflared --config <esse-caminho> tunnel run
+#
+# IMPORTANTE: `tunnel` deve ser o nome/ID do tunnel dono do credentials-file
+# abaixo. Se não casarem, o cloudflared recusa a subir.
+tunnel: <NOME-DO-TUNNEL-DO-PAINEL>
+credentials-file: %USERPROFILE%\.cloudflared\<UUID-DO-TUNNEL-DO-PAINEL>.json
+
+ingress:
+  - hostname: seabratech-painel.exemplo.dev
+    service: http://localhost:5173
+  - service: http_status:404

@@ -1,0 +1,1238 @@
+<title>Laboratório do Admin</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
+<style>
+/* Layout: a mesma moldura dos laboratórios das rodadas 1 e 2. Controles fixos; protótipo (computador ou celular) + notas; antes e depois; movimento; tokens; decisões. */
+:root {
+  /* Moldura do laboratório */
+  --bg: #F3F4F7;
+  --superficie: #FFFFFF;
+  --tinta: #14161C;
+  --tinta-2: #4A4F5C;
+  --tinta-3: #7B8090;
+  --linha: #E1E3EA;
+  --destaque: #14161C;
+  --sobre-destaque: #FFFFFF;
+  --tag-visual-bg: #E8EEFF; --tag-visual: #2F48B8;
+  --tag-mov-bg: #E6F6EF;    --tag-mov: #156B47;
+  --tag-spec-bg: #FFF1DE;   --tag-spec: #8A4B00;
+  --rec-bg: #14161C; --rec: #FFFFFF;
+
+  /* Mundo do app (sempre claro: o admin não tem tema escuro) */
+  --a-bg: #F6F6F8;
+  --a-sup: #FFFFFF;
+  --a-lateral: #FBFBFC;
+  --a-tinta: #15171E;
+  --a-tinta-2: #5B606D;
+  --a-tinta-3: #9095A1;
+  --a-linha: #E6E7EC;
+  --a-linha-2: #F0F1F4;
+  --a-ok: #157A4A; --a-ok-bg: #E4F5EC; --a-ok-forte: #16A34A;
+  --a-erro: #B42318; --a-erro-bg: #FDECEA; --a-erro-forte: #DC2626; --a-erro-hover: #B91C1C;
+  --a-aviso: #92400E; --a-aviso-bg: #FEF3C7; --a-aviso-borda: #FCD34D;
+  --a-info: #1E4FA8; --a-info-bg: #E6EEFC;
+  --a-neutro: #4B5060; --a-neutro-bg: #ECEDF1;
+  --a-toast: #1F2937;
+  --a-wf: #D9DBE2; --a-wf-2: #EDEEF2;
+
+  /* Aurea (índigo fixo: o admin nunca seta a cor do estabelecimento) */
+  --p-50:#F4F4FE; --p-100:#E8E8FD; --p-200:#D4D5FB; --p-300:#B6B8F8; --p-400:#8C8FF4;
+  --p-500:#6366F1; --p-600:#4F46E5; --p-700:#3F3AB8; --p-800:#302D8A; --p-900:#23215F;
+  --sobre: #FFFFFF;
+
+  /* Forma: Suave fixa, como no painel */
+  --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-botao: 12px;
+
+  /* Movimento (os tokens da core/0047) */
+  --vel: 1;
+  --dur-instante: calc(var(--vel) * 100ms);
+  --dur-rapido:   calc(var(--vel) * 160ms);
+  --dur-base:     calc(var(--vel) * 240ms);
+  --dur-lento:    calc(var(--vel) * 360ms);
+  --dur-rola:     calc(var(--vel) * 420ms);
+  --ease-saida:   cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-entrada: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-mola:    cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dist-y: 8px; --escala-in: 0.97; --press: 0.97;
+
+  --f-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-titulo: "Inter Tight", "Inter", system-ui, sans-serif;
+  --f-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1115; --superficie: #171A20; --tinta: #ECEEF3; --tinta-2: #B3B8C4; --tinta-3: #858B99;
+    --linha: #272B34; --destaque: #ECEEF3; --sobre-destaque: #0F1115;
+    --tag-visual-bg: #1C2550; --tag-visual: #AFC0FF;
+    --tag-mov-bg: #12352A; --tag-mov: #8FE0BA;
+    --tag-spec-bg: #3A2A12; --tag-spec: #F5C27D;
+    --rec-bg: #ECEEF3; --rec: #0F1115;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1115; --superficie: #171A20; --tinta: #ECEEF3; --tinta-2: #B3B8C4; --tinta-3: #858B99;
+  --linha: #272B34; --destaque: #ECEEF3; --sobre-destaque: #0F1115;
+  --tag-visual-bg: #1C2550; --tag-visual: #AFC0FF;
+  --tag-mov-bg: #12352A; --tag-mov: #8FE0BA;
+  --tag-spec-bg: #3A2A12; --tag-spec: #F5C27D;
+  --rec-bg: #ECEEF3; --rec: #0F1115;
+  color-scheme: dark;
+}
+:root.reduzido { --dist-y: 0px; --escala-in: 1; --press: 1; }
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--tinta); font-family: var(--f-ui); font-size: 15px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--p-500); outline-offset: 2px; }
+code { font-family: var(--f-mono); font-size: .88em; }
+
+/* ---------- Moldura ---------- */
+.controles {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30;
+  margin-left: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); margin-right: calc(-1 * max(16px, env(safe-area-inset-right, 0px)));
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--linha);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.controles-in { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ctl-rot { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-3); }
+.segmentado { display: inline-flex; background: var(--superficie); border: 1px solid var(--linha); border-radius: 999px; padding: 3px; }
+.segmentado button {
+  border: 0; background: none; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--tinta-2); cursor: pointer;
+  transition: background var(--dur-rapido) var(--ease-saida), color var(--dur-rapido) var(--ease-saida);
+}
+.segmentado button[aria-pressed="true"] { background: var(--destaque); color: var(--sobre-destaque); }
+.btn-moldura {
+  border: 1px solid var(--linha); background: var(--superficie); border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--tinta);
+}
+.btn-moldura:hover { border-color: var(--tinta-3); }
+
+.pagina { max-width: 1180px; margin: 0 auto; padding-block: 40px 80px; display: flex; flex-direction: column; gap: 64px; }
+.abertura { display: flex; flex-direction: column; gap: 12px; max-width: 72ch; }
+.olho { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-3); }
+h1 { font-family: var(--f-titulo); font-size: clamp(30px, 5vw, 44px); line-height: 1.05; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-titulo); font-size: 26px; line-height: 1.15; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--f-titulo); font-size: 17px; margin: 0; letter-spacing: -0.005em; }
+.lead { color: var(--tinta-2); font-size: 17px; margin: 0; }
+.secao { display: flex; flex-direction: column; gap: 24px; }
+.secao-cab { display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+.secao-cab p { margin: 0; color: var(--tinta-2); }
+.legenda { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: .03em; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.tag.visual { background: var(--tag-visual-bg); color: var(--tag-visual); }
+.tag.mov { background: var(--tag-mov-bg); color: var(--tag-mov); }
+.tag.spec { background: var(--tag-spec-bg); color: var(--tag-spec); }
+.regras { margin: 0; padding-left: 18px; color: var(--tinta-2); display: flex; flex-direction: column; gap: 4px; max-width: 80ch; }
+
+/* ---------- Protótipo ---------- */
+.proto-grade { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.proto-palco { min-width: 0; overflow-x: auto; border-radius: 14px; }
+.janela {
+  border: 1px solid var(--linha); border-radius: 14px; overflow: hidden; background: var(--a-bg);
+  box-shadow: 0 1px 2px rgba(15,17,21,.06), 0 12px 40px -12px rgba(15,17,21,.18);
+  min-width: 980px; margin: 0 auto;
+}
+.janela.celular { min-width: 0; width: 390px; max-width: 100%; border-radius: 28px; border-width: 8px; border-color: #1B1D23; }
+.cromo { display: flex; align-items: center; gap: 8px; padding: 9px 14px; background: #ECEDF1; border-bottom: 1px solid #DDDFE5; }
+.cromo i { width: 11px; height: 11px; border-radius: 50%; background: #CFD2D9; display: block; }
+.cromo .url { margin-left: 12px; flex: 1; max-width: 420px; background: #FFFFFF; border-radius: 8px; padding: 3px 10px; font-size: 12px; color: #6B7080; font-family: var(--f-mono); }
+.janela.celular .cromo { display: none; }
+
+.notas { display: flex; flex-direction: column; gap: 12px; }
+.nota { background: var(--superficie); border: 1px solid var(--linha); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.nota-cab { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.nota p { margin: 0; color: var(--tinta-2); font-size: 14px; }
+.notas-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.notas-tit { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.notas-tit span { color: var(--tinta-3); font-size: 14px; }
+
+/* ---------- Mundo do app ---------- */
+.app {
+  font-family: var(--f-ui); color: var(--a-tinta); font-size: 14px; line-height: 1.45; background: var(--a-bg);
+  display: grid; grid-template-columns: 232px minmax(0, 1fr); height: 720px; position: relative; overflow: hidden;
+}
+.app.topo { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.app.celular { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); height: 760px; }
+.app.login { display: block; }
+.app .tit { font-family: var(--f-titulo); font-size: 22px; letter-spacing: -0.015em; font-weight: 600; margin: 0; }
+.app .sub { color: var(--a-tinta-2); margin: 2px 0 0; font-size: 13.5px; }
+.app svg { flex-shrink: 0; }
+
+/* Lateral */
+.lateral { background: var(--a-lateral); border-right: 1px solid var(--a-linha); display: flex; flex-direction: column; padding: 18px 12px 14px; gap: 18px; min-height: 0; }
+.marca { display: flex; align-items: center; gap: 10px; padding: 0 8px; }
+.marca-sel { width: 30px; height: 30px; border-radius: 9px; background: var(--p-600); color: var(--sobre); display: grid; place-items: center; font-family: var(--f-titulo); font-weight: 700; font-size: 15px; }
+.marca b { font-family: var(--f-titulo); font-size: 15.5px; letter-spacing: -0.01em; display: block; line-height: 1.1; }
+.marca small { color: var(--a-tinta-3); font-size: 12px; }
+.nav-v { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.nav-v a, .nav-h a {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm);
+  color: var(--a-tinta-2); text-decoration: none; font-weight: 500; cursor: pointer; transition: color var(--dur-rapido) var(--ease-saida);
+}
+.nav-v a:hover, .nav-h a:hover { color: var(--a-tinta); }
+.nav-v a[aria-current="page"], .nav-h a[aria-current="page"] { color: var(--p-700); }
+.pilula {
+  position: absolute; left: 0; right: 0; top: 0; height: 36px; border-radius: var(--r-sm); background: var(--p-100);
+  transition: transform var(--dur-base) var(--ease-saida), height var(--dur-base) var(--ease-saida), opacity var(--dur-rapido) linear;
+}
+.pilula.h { right: auto; top: 0; bottom: 0; height: auto; transition: transform var(--dur-base) var(--ease-saida), width var(--dur-base) var(--ease-saida), opacity var(--dur-rapido) linear; }
+.lateral-pe { margin-top: auto; border-top: 1px solid var(--a-linha); padding: 12px 8px 0; display: flex; align-items: center; gap: 10px; }
+.lateral-pe .quem { min-width: 0; flex: 1; }
+.lateral-pe .quem b { display: block; font-size: 13px; font-weight: 600; }
+.lateral-pe .quem span { display: block; font-size: 12px; color: var(--a-tinta-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lembrete { margin: 0 8px; font-size: 12px; color: var(--a-tinta-3); display: flex; gap: 6px; align-items: flex-start; line-height: 1.4; }
+
+/* Barra no topo */
+.topo-barra { background: var(--a-sup); border-bottom: 1px solid var(--a-linha); display: flex; align-items: center; gap: 22px; padding: 10px 20px; }
+.nav-h { position: relative; display: flex; gap: 2px; }
+.nav-h a { padding: 6px 12px; }
+.topo-barra .dir { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--a-tinta-2); font-size: 13px; }
+.app.celular .topo-barra { flex-wrap: wrap; gap: 8px 12px; padding: 10px 14px 0; }
+.app.celular .nav-h { order: 3; width: calc(100% + 28px); margin: 0 -14px; padding: 4px 10px 8px; overflow-x: auto; scrollbar-width: none; }
+.app.celular .nav-h a { white-space: nowrap; }
+
+.conteudo { overflow-y: auto; min-height: 0; }
+.conteudo-in { padding: 26px 30px 48px; max-width: 1120px; display: flex; flex-direction: column; gap: 20px; }
+.app.celular .conteudo-in { padding: 18px 14px 40px; }
+.entra { animation: esmaece var(--dur-rapido) var(--ease-saida); }
+@keyframes esmaece { from { opacity: 0; } to { opacity: 1; } }
+
+/* Peças */
+.cartao { background: var(--a-sup); border: 1px solid var(--a-linha); border-radius: var(--r-md); }
+.cartao.pad { padding: 18px 20px; }
+.cartao h3 { font-family: var(--f-titulo); font-size: 15px; font-weight: 600; margin: 0 0 10px; }
+.cab-tela { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: var(--r-botao);
+  border: 1px solid transparent; font-weight: 500; font-size: 13.5px; cursor: pointer; white-space: nowrap;
+  transition: background var(--dur-rapido) var(--ease-saida), transform var(--dur-instante) var(--ease-saida), border-color var(--dur-rapido);
+}
+.botao:active { transform: scale(var(--press)); }
+.botao.pri { background: var(--p-600); color: var(--sobre); }
+.botao.pri:hover { background: var(--p-700); }
+.botao.contorno { background: var(--a-sup); border-color: var(--a-linha); color: var(--a-tinta); }
+.botao.contorno:hover { border-color: #C9CCD5; background: #FAFAFB; }
+.botao.perigo { background: var(--a-erro-forte); color: #FFFFFF; }
+.botao.perigo:hover { background: var(--a-erro-hover); }
+.botao.fantasma { background: none; color: var(--a-tinta-2); }
+.botao.fantasma:hover { background: var(--a-linha-2); color: var(--a-tinta); }
+.botao.peq { height: 30px; padding: 0 10px; font-size: 13px; }
+.botao.icone { width: 32px; padding: 0; height: 32px; }
+.botao[disabled] { opacity: .5; cursor: default; transform: none; }
+.botao.perigo-txt { color: var(--a-erro); }
+.gira { width: 14px; height: 14px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gira .7s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+:root.reduzido .gira { animation-duration: 2.4s; }
+
+.selo { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.selo::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .85; }
+.selo.ok { background: var(--a-ok-bg); color: var(--a-ok); }
+.selo.erro { background: var(--a-erro-bg); color: var(--a-erro); }
+.selo.aviso { background: var(--a-aviso-bg); color: var(--a-aviso); }
+.selo.info { background: var(--a-info-bg); color: var(--a-info); }
+.selo.neutro { background: var(--a-neutro-bg); color: var(--a-neutro); }
+.selo.sem::before { display: none; }
+.selo.sem { padding-left: 9px; }
+
+.avatar { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: var(--f-titulo); font-weight: 600; font-size: 13px; background: var(--a-neutro-bg); color: var(--a-neutro); flex-shrink: 0; }
+.avatar.g { width: 52px; height: 52px; border-radius: 14px; font-size: 18px; }
+.mono { font-family: var(--f-mono); font-size: 12.5px; }
+.esmaecido { color: var(--a-tinta-3); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Resumo */
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.app.celular .kpis { grid-template-columns: minmax(0, 1fr); }
+.kpi { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.kpi .rot { color: var(--a-tinta-2); font-size: 13px; display: flex; align-items: center; gap: 7px; }
+.kpi .val { font-family: var(--f-titulo); font-size: 34px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; }
+.kpi .val.alerta { color: var(--a-erro); }
+.kpi .rodape { font-size: 12px; color: var(--a-tinta-3); }
+.distrib { display: flex; height: 14px; border-radius: 999px; overflow: hidden; background: var(--a-linha-2); gap: 2px; }
+.distrib span { display: block; height: 100%; transform-origin: left; animation: cresce var(--dur-lento) var(--ease-saida) both; }
+@keyframes cresce { from { transform: scaleX(0); } to { transform: none; } }
+:root.reduzido .distrib span { animation-name: esmaece; }
+.legenda-est { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.app.celular .legenda-est { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.legenda-est div { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--a-bg); }
+.legenda-est .r { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--a-tinta-2); }
+.legenda-est .r i { width: 9px; height: 9px; border-radius: 3px; display: block; }
+.legenda-est b { font-family: var(--f-titulo); font-size: 22px; font-weight: 600; }
+
+/* Número rolante */
+.rola { display: inline-flex; overflow: hidden; height: 1.1em; line-height: 1.1em; vertical-align: bottom; }
+.rola .d { display: inline-block; height: 1.1em; overflow: hidden; }
+.rola .col { display: flex; flex-direction: column; transition: transform var(--dur-rola) var(--ease-saida); }
+.rola .col span { height: 1.1em; }
+:root.reduzido .rola .col { transition: none; }
+
+/* Ferramentas da lista */
+.ferramentas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.busca { position: relative; flex: 1; min-width: 220px; max-width: 360px; }
+.busca svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--a-tinta-3); }
+.busca input { width: 100%; height: 36px; border: 1px solid var(--a-linha); background: var(--a-sup); border-radius: var(--r-sm); padding: 0 40px 0 34px; outline: none; transition: border-color var(--dur-rapido), box-shadow var(--dur-rapido); }
+.busca input:focus { border-color: var(--p-400); box-shadow: 0 0 0 3px var(--p-100); }
+.busca kbd { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); font-family: var(--f-mono); font-size: 11px; color: var(--a-tinta-3); border: 1px solid var(--a-linha); border-radius: 5px; padding: 0 5px; background: var(--a-bg); }
+.busca .gira { position: absolute; right: 11px; top: 11px; color: var(--a-tinta-3); }
+.seg-app { display: inline-flex; padding: 3px; gap: 2px; background: var(--a-linha-2); border-radius: var(--r-sm); position: relative; }
+.seg-app label { position: relative; z-index: 1; padding: 5px 12px; border-radius: 7px; font-size: 13px; font-weight: 500; color: var(--a-tinta-2); cursor: pointer; transition: color var(--dur-rapido); }
+.seg-app input { position: absolute; opacity: 0; pointer-events: none; }
+.seg-app label:has(input:checked) { color: var(--a-tinta); }
+.seg-app label:has(input:focus-visible) { outline: 2px solid var(--p-500); outline-offset: 1px; }
+.seg-app .ind { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 7px; background: var(--a-sup); box-shadow: 0 1px 2px rgba(15,17,21,.08), 0 0 0 1px var(--a-linha); transition: transform var(--dur-base) var(--ease-saida), width var(--dur-base) var(--ease-saida); }
+.app select.sel { height: 36px; border: 1px solid var(--a-linha); background: var(--a-sup); border-radius: var(--r-sm); padding: 0 10px; min-width: 220px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: 999px; background: var(--p-50); color: var(--p-700); font-size: 13px; border: 1px solid var(--p-200); animation: entra-chip var(--dur-base) var(--ease-saida); }
+.chip button { border: 0; background: none; padding: 2px; border-radius: 50%; cursor: pointer; color: inherit; display: grid; place-items: center; }
+.chip button:hover { background: var(--p-100); }
+@keyframes entra-chip { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+:root.reduzido .chip { animation-name: esmaece; }
+
+/* Tabela */
+.tabela-wrap { overflow: auto; }
+table.t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; }
+table.t thead th { position: sticky; top: 0; z-index: 1; background: var(--a-sup); text-align: left; font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--a-tinta-3); padding: 10px 14px; border-bottom: 1px solid var(--a-linha); white-space: nowrap; }
+table.t td { padding: 10px 14px; border-bottom: 1px solid var(--a-linha-2); vertical-align: middle; }
+table.t tbody tr:last-child td { border-bottom: 0; }
+table.t tr.clica { cursor: pointer; transition: background var(--dur-instante); }
+table.t tr.clica:hover { background: #F9F9FB; }
+table.t tr.clica .seta { opacity: 0; transform: translateX(-4px); transition: opacity var(--dur-rapido), transform var(--dur-rapido) var(--ease-saida); color: var(--a-tinta-3); }
+table.t tr.clica:hover .seta, table.t tr.clica:focus-visible .seta { opacity: 1; transform: none; }
+:root.reduzido table.t tr.clica .seta { transform: none; }
+.cel-nome { display: flex; align-items: center; gap: 11px; }
+.cel-nome b { font-weight: 600; display: block; }
+.cel-nome small { color: var(--a-tinta-3); font-size: 12px; }
+.paginacao { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--a-linha); font-size: 13px; color: var(--a-tinta-2); }
+.paginacao .dir { display: flex; align-items: center; gap: 8px; }
+
+/* Cartões no celular */
+.lista-cartoes { display: flex; flex-direction: column; gap: 8px; }
+.lista-cartoes .cartao { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+.lista-cartoes .linha-sel { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Esqueleto */
+.esq { display: block; border-radius: 6px; background: linear-gradient(90deg, var(--a-linha-2) 0%, #F7F7F9 40%, var(--a-linha-2) 80%); background-size: 300% 100%; animation: brilho 1.4s linear infinite; }
+@keyframes brilho { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+:root.reduzido .esq { animation: none; }
+
+/* Detalhe */
+.migalha { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--a-tinta-3); }
+.migalha a { color: var(--a-tinta-2); text-decoration: none; cursor: pointer; }
+.migalha a:hover { color: var(--p-700); }
+.cab-det { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 18px 20px; }
+.cab-det .info { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 4px; }
+.cab-det .info .linha { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.cab-det .acoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.abas { position: relative; display: flex; gap: 4px; border-bottom: 1px solid var(--a-linha); }
+.abas button { border: 0; background: none; padding: 9px 12px; font-weight: 500; color: var(--a-tinta-2); cursor: pointer; }
+.abas button[aria-selected="true"] { color: var(--a-tinta); }
+.abas .traco { position: absolute; bottom: -1px; left: 0; height: 2px; background: var(--p-600); border-radius: 2px; transition: transform var(--dur-base) var(--ease-saida), width var(--dur-base) var(--ease-saida); }
+.grade-det { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.app.celular .grade-det { grid-template-columns: minmax(0, 1fr); }
+.grade-det .larga { grid-column: 1 / -1; }
+dl.pares { margin: 0; display: flex; flex-direction: column; }
+dl.pares div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--a-linha-2); align-items: center; }
+.app.celular dl.pares div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+dl.pares div:last-child { border-bottom: 0; }
+dl.pares dt { color: var(--a-tinta-2); font-size: 13px; }
+dl.pares dd { margin: 0; display: flex; align-items: center; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.sinais { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.app.celular .sinais { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sinal { padding: 10px 12px; border-radius: var(--r-sm); border: 1px solid var(--a-linha); display: flex; flex-direction: column; gap: 4px; }
+.sinal .r { font-size: 12px; color: var(--a-tinta-2); }
+.sinal b { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.5px; }
+.sinal.sim-ruim { border-color: var(--a-aviso-borda); background: #FFFBEB; }
+.sinal.sim-ruim b { color: var(--a-aviso); }
+.copiar { border: 0; background: none; width: 26px; height: 26px; border-radius: 7px; display: inline-grid; place-items: center; cursor: pointer; color: var(--a-tinta-3); }
+.copiar:hover { background: var(--a-linha-2); color: var(--a-tinta); }
+.copiar.ok { color: var(--a-ok-forte); }
+.copiar .desenha path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: desenha var(--dur-base) var(--ease-saida) forwards; }
+@keyframes desenha { to { stroke-dashoffset: 0; } }
+:root.reduzido .copiar .desenha path { animation: none; stroke-dashoffset: 0; }
+.aviso-box { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--r-sm); font-size: 13.5px; line-height: 1.45; }
+.aviso-box.alerta { background: var(--a-aviso-bg); color: var(--a-aviso); border: 1px solid var(--a-aviso-borda); }
+.aviso-box.info { background: var(--a-info-bg); color: var(--a-info); }
+.aviso-box.erro { background: var(--a-erro-bg); color: var(--a-erro); }
+.aviso-box p { margin: 0; }
+
+/* Trilha */
+tr.dia td { position: sticky; top: 37px; background: var(--a-bg); font-size: 12px; font-weight: 600; color: var(--a-tinta-2); padding: 6px 14px; border-bottom: 1px solid var(--a-linha); }
+.flag { display: inline-flex; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--a-aviso-bg); color: var(--a-aviso); }
+.motivo { max-width: 280px; color: var(--a-tinta-2); }
+.motivo .cat { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 6px; font-size: 11.5px; background: var(--a-linha-2); color: var(--a-tinta); }
+.motivo .txt { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.motivo.aberto .txt { -webkit-line-clamp: unset; }
+.motivo button { border: 0; background: none; padding: 0; color: var(--p-700); font-size: 12px; cursor: pointer; }
+.alvo { display: block; font-size: 12px; color: var(--a-tinta-3); }
+
+/* Diálogo */
+.veu { position: absolute; inset: 0; background: rgba(17, 19, 26, .38); display: grid; place-items: center; padding: 20px; z-index: 20; animation: esmaece var(--dur-rapido) var(--ease-saida); }
+.veu.sai { animation: some var(--dur-rapido) var(--ease-entrada) forwards; }
+@keyframes some { to { opacity: 0; } }
+.dialogo { width: 100%; max-width: 480px; background: var(--a-sup); border-radius: var(--r-lg); box-shadow: 0 24px 60px -12px rgba(15,17,21,.35); display: flex; flex-direction: column; gap: 16px; padding: 22px; animation: abre var(--dur-base) var(--ease-saida); max-height: 100%; overflow: auto; }
+@keyframes abre { from { opacity: 0; transform: translateY(var(--dist-y)) scale(var(--escala-in)); } to { opacity: 1; transform: none; } }
+.dialogo h4 { font-family: var(--f-titulo); font-size: 18px; font-weight: 600; margin: 0; }
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.campo > span { font-size: 13px; font-weight: 500; }
+.campo textarea, .campo input { border: 1px solid var(--a-linha); border-radius: var(--r-sm); padding: 9px 11px; outline: none; resize: vertical; background: var(--a-sup); transition: border-color var(--dur-rapido), box-shadow var(--dur-rapido); }
+.campo textarea:focus, .campo input:focus { border-color: var(--p-400); box-shadow: 0 0 0 3px var(--p-100); }
+.campo .ajuda { display: flex; justify-content: space-between; font-size: 12px; color: var(--a-tinta-3); }
+.campo .ajuda .erro { color: var(--a-erro); }
+.opcoes { display: grid; gap: 8px; }
+.opcao { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--a-linha); border-radius: var(--r-sm); cursor: pointer; transition: border-color var(--dur-rapido), background var(--dur-rapido); }
+.opcao:has(input:checked) { border-color: var(--p-400); background: var(--p-50); }
+.opcao input { margin-top: 3px; accent-color: var(--p-600); }
+.opcao b { display: block; font-size: 13.5px; font-weight: 600; }
+.opcao small { color: var(--a-tinta-2); font-size: 12.5px; }
+.rodape-dlg { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* Código do autenticador */
+.otp { display: flex; gap: 8px; }
+.otp input { width: 44px; height: 52px; text-align: center; font-family: var(--f-titulo); font-size: 22px; font-weight: 600; border: 1px solid var(--a-linha); border-radius: var(--r-sm); outline: none; background: var(--a-sup); transition: border-color var(--dur-rapido), box-shadow var(--dur-rapido), transform var(--dur-instante) var(--ease-mola); }
+.otp input:focus { border-color: var(--p-400); box-shadow: 0 0 0 3px var(--p-100); }
+.otp input.cheio { border-color: var(--p-300); animation: pulo var(--dur-rapido) var(--ease-mola); }
+@keyframes pulo { from { transform: scale(.92); } to { transform: none; } }
+:root.reduzido .otp input.cheio { animation: none; }
+.otp .meio { width: 8px; align-self: center; height: 2px; background: var(--a-linha); border-radius: 2px; }
+
+/* Login */
+.login-palco { height: 100%; display: grid; place-items: center; padding: 24px; background: radial-gradient(1200px 500px at 50% -10%, var(--p-50), transparent 70%), var(--a-bg); }
+.login-caixa { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
+.login-cab { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.login-cab b { font-family: var(--f-titulo); font-size: 20px; letter-spacing: -0.01em; }
+.login-cab small { color: var(--a-tinta-3); }
+.passos { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--a-tinta-3); }
+.passos .p { display: flex; align-items: center; gap: 6px; }
+.passos .p i { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 600; background: var(--a-linha-2); color: var(--a-tinta-2); transition: background var(--dur-base), color var(--dur-base); }
+.passos .p.ativo { color: var(--a-tinta); }
+.passos .p.ativo i { background: var(--p-600); color: var(--sobre); }
+.passos .p.feito i { background: var(--p-100); color: var(--p-700); }
+.passos .fio { flex: 1; height: 2px; background: var(--a-linha); border-radius: 2px; overflow: hidden; }
+.passos .fio span { display: block; height: 100%; background: var(--p-500); transform-origin: left; transform: scaleX(0); transition: transform var(--dur-lento) var(--ease-saida); }
+.passos .fio.cheio span { transform: none; }
+.login-card { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.troca-passo { animation: passo var(--dur-base) var(--ease-saida); display: flex; flex-direction: column; gap: 14px; }
+@keyframes passo { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
+:root.reduzido .troca-passo { animation-name: esmaece; }
+.anel-linha { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--a-tinta-2); }
+.anel { width: 28px; height: 28px; transform: rotate(-90deg); }
+.anel circle { fill: none; stroke-width: 3; }
+.anel .fundo { stroke: var(--a-linha); }
+.anel .frente { stroke: var(--p-500); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+.link-app { color: var(--p-700); text-decoration: none; cursor: pointer; font-size: 13px; border: 0; background: none; padding: 0; }
+.link-app:hover { text-decoration: underline; }
+.nota-login { text-align: center; font-size: 12px; color: var(--a-tinta-3); margin: 0; }
+
+/* Toast */
+.toasts { position: absolute; right: 18px; bottom: 18px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: 340px; max-width: calc(100% - 36px); pointer-events: none; }
+.toast { pointer-events: auto; position: relative; overflow: hidden; border-radius: 12px; padding: 12px 14px 14px; font-size: 13.5px; color: #FFFFFF; box-shadow: 0 12px 32px -8px rgba(15,17,21,.4); display: flex; gap: 10px; align-items: flex-start; cursor: pointer; animation: sobe var(--dur-base) var(--ease-saida); }
+.toast.sucesso { background: #166534; } .toast.erro { background: #B42318; } .toast.info { background: var(--a-toast); }
+.toast.sai { animation: some var(--dur-rapido) var(--ease-entrada) forwards; }
+.toast .tempo { position: absolute; left: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.45); width: 100%; transform-origin: left; animation: tempo 3.8s linear forwards; }
+@keyframes sobe { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes tempo { to { transform: scaleX(0); } }
+:root.reduzido .toast { animation-name: esmaece; }
+.app.celular .toasts { left: 12px; right: 12px; bottom: 12px; width: auto; max-width: none; }
+
+/* ---------- Antes e depois ---------- */
+.ad-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+.ad { background: var(--superficie); border: 1px solid var(--linha); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.ad p { margin: 0; color: var(--tinta-2); font-size: 14px; }
+.ad-par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ad-par figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.ad-par figcaption { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-3); }
+.wf { aspect-ratio: 4 / 3; max-width: 100%; border-radius: 8px; background: #FFFFFF; border: 1px solid #E3E5EB; padding: 7px; display: flex; flex-direction: column; gap: 5px; overflow: hidden; }
+.wf .r { display: flex; gap: 5px; }
+.wf .b { background: var(--a-wf); border-radius: 3px; }
+.wf .b2 { background: var(--a-wf-2); border-radius: 3px; }
+.wf .p { background: var(--p-400); border-radius: 3px; }
+.wf .v { background: #F08A80; border-radius: 3px; }
+.wf .a { background: #F7CF6B; border-radius: 3px; }
+
+/* ---------- Movimento ---------- */
+.mov-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+.mov { background: var(--superficie); border: 1px solid var(--linha); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.mov-palco { height: 120px; border-radius: 10px; background: var(--a-bg); border: 1px solid var(--a-linha); display: grid; place-items: center; overflow: hidden; position: relative; color: var(--a-tinta); font-family: var(--f-ui); font-size: 13px; }
+.mov p { margin: 0; color: var(--tinta-2); font-size: 13.5px; }
+.mov .meta { font-family: var(--f-mono); font-size: 11.5px; color: var(--tinta-3); }
+.mov-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* ---------- Tokens ---------- */
+.tok-wrap { overflow-x: auto; background: var(--superficie); border: 1px solid var(--linha); border-radius: 14px; }
+table.tok { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 640px; }
+table.tok th, table.tok td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+table.tok th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-3); font-weight: 600; }
+table.tok tr:last-child td { border-bottom: 0; }
+table.tok td:first-child { font-weight: 600; white-space: nowrap; }
+table.tok td { color: var(--tinta-2); }
+.amostra-cor { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 4px; border: 1px solid rgba(0,0,0,.08); }
+
+/* ---------- Decisões ---------- */
+.decisoes { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 16px; max-width: 86ch; }
+.decisoes li { color: var(--tinta-2); padding-left: 4px; }
+.decisoes li b { color: var(--tinta); }
+.rec-txt { display: block; margin-top: 6px; color: var(--tinta); }
+.rec-txt::before { content: "Recomendo: "; font-weight: 600; font-size: 12px; letter-spacing: .02em; text-transform: uppercase; background: var(--rec-bg); color: var(--rec); padding: 1px 7px; border-radius: 5px; margin-right: 6px; }
+.fora { margin: 0; padding-left: 20px; color: var(--tinta-2); display: flex; flex-direction: column; gap: 6px; max-width: 86ch; }
+
+@media (max-width: 640px) {
+  .ad-par { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+
+<div class="controles">
+  <div class="controles-in">
+    <div class="ctl"><span class="ctl-rot">Tela</span>
+      <div class="segmentado" data-ctl="tela"><button aria-pressed="true" data-v="computador">Computador</button><button aria-pressed="false" data-v="celular">Celular</button></div>
+    </div>
+    <div class="ctl"><span class="ctl-rot">Navegação</span>
+      <div class="segmentado" data-ctl="nav"><button aria-pressed="true" data-v="lateral">Lateral</button><button aria-pressed="false" data-v="topo">No topo</button></div>
+    </div>
+    <div class="ctl"><span class="ctl-rot">Velocidade</span>
+      <div class="segmentado" data-ctl="vel"><button aria-pressed="true" data-v="1">Normal</button><button aria-pressed="false" data-v="3">3× mais lenta</button></div>
+    </div>
+    <div class="ctl"><span class="ctl-rot">Movimento</span>
+      <div class="segmentado" data-ctl="mov"><button aria-pressed="true" data-v="cheio">Completo</button><button aria-pressed="false" data-v="reduzido">Reduzido</button></div>
+    </div>
+    <div class="ctl">
+      <button class="btn-moldura" id="btn-carregar" type="button">Simular carregamento</button>
+      <button class="btn-moldura" id="btn-login" type="button">Ver o login</button>
+    </div>
+  </div>
+</div>
+
+<main class="pagina">
+  <header class="abertura">
+    <span class="olho">Rodada 3 da repaginação · #225 · antes da spec</span>
+    <h1>Laboratório do Admin</h1>
+    <p class="lead">A área administrativa é a ferramenta da SeabraTech para olhar todos os estabelecimentos. Ela usa a fundação das rodadas 1 e 2 (fontes, forma Suave, esqueleto, movimento) num app que é desktop-first, fica sempre em índigo e não pode mostrar nenhum dado a mais do que mostra hoje.</p>
+    <div class="legenda">
+      <span class="tag visual">visual</span><span class="tag mov">movimento</span><span class="tag spec">spec · muda o que a tela faz</span>
+    </div>
+  </header>
+
+  <section class="secao" aria-labelledby="t-proto">
+    <div class="secao-cab">
+      <h2 id="t-proto">Protótipo navegável</h2>
+      <p>Clique na navegação, numa linha da lista, nas abas do estabelecimento e em Suspender. Os estabelecimentos, pessoas e números são exemplos. Use os controles do topo para trocar a navegação, ver no celular e testar o movimento reduzido.</p>
+    </div>
+    <div class="proto-grade">
+      <div class="proto-palco">
+        <div class="janela" id="janela">
+          <div class="cromo"><i></i><i></i><i></i><span class="url" id="url">admin.aurea.app/</span></div>
+          <div class="app" id="app"></div>
+        </div>
+      </div>
+      <div class="notas">
+        <div class="notas-tit"><h3 id="notas-tit">Resumo</h3><span id="notas-sub">o que muda nesta tela</span></div>
+        <div class="notas-grade" id="notas"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-ad">
+    <div class="secao-cab">
+      <h2 id="t-ad">Antes e depois</h2>
+      <p>O esqueleto de cada tela, hoje e na proposta. Vermelho é a ação de risco, amarelo é aviso.</p>
+    </div>
+    <div class="ad-grade" id="ad"></div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-mov">
+    <div class="secao-cab">
+      <h2 id="t-mov">Catálogo de movimento</h2>
+      <p>Todos usam os tokens da core/0047, só CSS, um movimento por transição. Com movimento reduzido, nada se desloca nem escala: ficam opacidade e cor.</p>
+    </div>
+    <div class="mov-grade" id="mov"></div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-tok">
+    <div class="secao-cab">
+      <h2 id="t-tok">Tokens</h2>
+      <p>Nada novo no <code>@aurea/ui</code> além do que já existe. O que muda é o admin passar a usar.</p>
+    </div>
+    <div class="tok-wrap">
+      <table class="tok">
+        <thead><tr><th>Grupo</th><th>No admin</th><th>De onde vem</th></tr></thead>
+        <tbody>
+          <tr><td>Fontes</td><td>Inter Variable no texto, Inter Tight nos títulos, nos números do Resumo e no código do autenticador. <code>font-display: swap</code>, servidas da própria origem.</td><td>Mesmos pacotes <code>@fontsource-variable</code> e versões do agendar e do painel</td></tr>
+          <tr><td>Cor</td><td><span class="amostra-cor" style="background:#E8E8FD"></span>primaria-100 na pílula da navegação · <span class="amostra-cor" style="background:#4F46E5"></span>primaria-600 no botão principal · <span class="amostra-cor" style="background:#3F3AB8"></span>primaria-700 no texto ativo. Sempre o fallback Aurea: o app nunca seta <code>--cor-primaria-*</code>.</td><td>Rampa 50–950 da 0047. Sem modificador de opacidade sobre <code>primaria-*</code> (#27)</td></tr>
+          <tr><td>Estados</td><td>Selos com ponto: verde (ativo, aplicado), vermelho (suspenso, vencida, recusado), âmbar (carência, pendências), azul (em teste, em análise), cinza (encerrada, sem efeito).</td><td><code>green/red/amber/blue/gray</code> do Tailwind, como hoje em <code>Selos.tsx</code></td></tr>
+          <tr><td>Forma</td><td>Suave fixa: 10/14/20 px e botão em 12 px.</td><td>A mesma regra do painel (C2 da 0048)</td></tr>
+          <tr><td>Densidade</td><td>Linha de tabela com 10 px em cima e embaixo (cerca de 52 px com avatar), cabeçalho fixo ao rolar, números em <code>tabular-nums</code>.</td><td>Local do admin</td></tr>
+          <tr><td>Movimento</td><td>instante 100 · rápido 160 · base 240 · lento 360 · rola 420 ms; saída <code>cubic-bezier(.22,1,.36,1)</code>.</td><td>Tokens da 0047</td></tr>
+          <tr><td>Componentes</td><td><code>Esqueleto</code>, <code>NumeroRolante</code>, <code>ProgressoPassos</code>, <code>CheckDesenhado</code> e <code>AnelTempo</code> do <code>@aurea/ui</code>. O código do autenticador em caixas e o diálogo ficam locais do admin.</td><td>0047 e locais</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-dec">
+    <div class="secao-cab">
+      <h2 id="t-dec">O que precisa da sua decisão</h2>
+      <p>Cada item tem a minha recomendação. Os marcados como spec mudam o que a tela faz ou mostra e entram na spec só com o seu ok. Nenhum deles acrescenta campo às seis leituras do admin.</p>
+    </div>
+    <ol class="decisoes">
+      <li><b>Navegação lateral no computador.</b> Hoje as quatro abas ficam numa barra no topo, ao lado do nome. A proposta é uma coluna fixa à esquerda com ícones, a pílula que desliza até a tela ativa e, embaixo, quem está logado e o Sair. Abaixo de 1024 px volta a barra no topo, com as abas roláveis. Compare no controle "Navegação".
+        <span class="rec-txt">lateral. É uma ferramenta de mesa, e a coluna deixa a largura toda para as tabelas.</span></li>
+      <li><b>A base das rodadas anteriores.</b> Inter e Inter Tight, forma Suave fixa, tokens de movimento, esqueleto no lugar dos cinco "Carregando…", troca de tela com esmaecer de 160 ms e o toast com a barra de tempo, no canto de baixo à direita.
+        <span class="rec-txt">sim, igual ao painel.</span></li>
+      <li><b>Filtro de status como botões lado a lado.</b> Hoje é um <code>select</code> nativo, escolha da core/0012. A proposta é "Todos · Ativos · Suspensos" visíveis de uma vez, feitos com <code>input type="radio"</code> nativo (o teclado e o leitor de tela continuam de graça). O filtro de ação da Trilha continua <code>select</code>, porque tem 12 opções.
+        <span class="rec-txt">sim. São três opções, e ver qual está ligada sem abrir nada ajuda.</span></li>
+      <li><b>Atalho "/" para a busca</b> <span class="tag spec">spec</span>. Na lista de estabelecimentos, apertar "/" põe o cursor na busca, como no GitHub. Não dispara dentro de campos de texto. A busca continua com o mesmo atraso de 350 ms.
+        <span class="rec-txt">sim. Custa pouco e é o gesto mais repetido da tela.</span></li>
+      <li><b>Barra de distribuição das assinaturas no Resumo.</b> Os mesmos cinco números de hoje, desenhados também como uma barra dividida. Nenhum dado novo: continua sendo só a L3.
+        <span class="rec-txt">sim.</span></li>
+      <li><b>Trilha agrupada por dia.</b> Cabeçalhos "Hoje", "Ontem" e a data, fixos ao rolar, com só a hora na linha. Motivos longos ficam numa linha, com "ver tudo". Mesma paginação de 20: um dia que começa numa página repete o cabeçalho na seguinte.
+        <span class="rec-txt">sim, na Trilha e na aba Trilha do estabelecimento.</span></li>
+      <li><b>Botão de copiar nos identificadores</b> <span class="tag spec">spec</span>. No id do estabelecimento, no cliente e na conta do Stripe e no e-mail do responsável. Copia o que já está na tela, com um check desenhado e sem toast. Se o navegador recusar, seleciona o texto.
+        <span class="rec-txt">sim. Hoje esses valores são copiados à mão para o terminal e o painel do Stripe.</span></li>
+      <li><b>Aviso de cobrança fora do lugar</b> <span class="tag spec">spec</span>. Quando o estabelecimento está suspenso e a cobrança não está pausada (ou o contrário), um aviso âmbar no topo de "Assinatura e cobrança" diz que a conferência automática conserta na próxima rodada e que dá para ressincronizar já. Vem de dois campos que a tela já tem. Veja em "Oficina do Corte".
+        <span class="rec-txt">sim. Hoje essa divergência só aparece para quem lê o "Sim/Não" com atenção.</span></li>
+      <li><b>Código do autenticador em seis caixas.</b> No login e nos diálogos de gestão de administradores. Colar os seis dígitos preenche tudo, e o campo mantém <code>autocomplete="one-time-code"</code> para o gerenciador de senha. O código de recuperação continua num campo só, porque tem outro formato.
+        <span class="rec-txt">sim, como componente local do admin.</span></li>
+      <li><b>Tempo do desafio no login</b> <span class="tag spec">spec</span>. O desafio do segundo fator vale 5 minutos, e hoje a pessoa só descobre que acabou quando dá erro. A proposta mostra um anel com o tempo que falta (o <code>AnelTempo</code>), contado a partir da resposta da senha e terminando 10 s antes, para nunca prometer tempo que o servidor não dá.
+        <span class="rec-txt">sim.</span></li>
+      <li><b>Escopo.</b> O que não está no protótipo (o diálogo de senha gerada, os códigos de recuperação e o diálogo de gestão) recebe a mesma base: fontes, diálogo novo, caixas do código e botões à direita. Sem redesenho próprio.
+        <span class="rec-txt">assim mesmo.</span></li>
+    </ol>
+    <h3>Fica de fora</h3>
+    <ul class="fora">
+      <li>Tema escuro no admin.</li>
+      <li>Ordenar a tabela clicando na coluna, e escolher quantos por página. Os dois mudam a L1 e o <code>porPagina</code> fixo em 20 é uma trava de propósito.</li>
+      <li>Seletor de estabelecimento na Trilha. A decisão da L4 continua: entra-se pelo estabelecimento.</li>
+      <li>Gráficos com histórico no Resumo. Pediriam dado que a L3 não traz.</li>
+      <li>Busca global ou paleta de comandos.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const raiz = document.documentElement;
+  const app = $("#app"), janela = $("#janela");
+
+  /* ---------- Ícones (traço de 2 px, no estilo do lucide) ---------- */
+  const P = {
+    resumo: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    loja: '<path d="M3 9.5 4.6 4h14.8L21 9.5"/><path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8M10 20v-5h4v5"/>',
+    trilha: '<path d="M12 8v4l3 2"/><path d="M3.05 11a9 9 0 1 1 .5 4"/><path d="M3 4v5h5"/>',
+    admins: '<path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><circle cx="12" cy="10" r="2.5"/><path d="M8 16.5c.8-1.6 2.3-2.5 4-2.5s3.2.9 4 2.5"/>',
+    sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    busca: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    chev: '<path d="m9 18 6-6-6-6"/>',
+    chevE: '<path d="m15 18-6-6 6-6"/>',
+    recarrega: '<path d="M21 12a9 9 0 0 1-15.4 6.4L3 16M3 12a9 9 0 0 1 15.4-6.4L21 8M21 3v5h-5M3 21v-5h5"/>',
+    copiar: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    x: '<path d="M18 6 6 18M6 6l12 12"/>',
+    alerta: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/>',
+    cadeado: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    mais: '<path d="M12 5v14M5 12h14"/>',
+    pausa: '<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>',
+    play: '<path d="m7 4 13 8-13 8z"/>'
+  };
+  const ic = (n, s = 18, extra = "") => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${P[n]}</svg>`;
+
+  /* ---------- Dados de exemplo ---------- */
+  const T = [
+    { id: "3f9c2a71-5b8e-4d02-9a41-7c6e1b20d5aa", nome: "Barbearia do Zé", slug: "barbearia-do-ze", status: "suspenso", ass: { estado: "vencida", plano: "essencial", liberado: false }, desde: "12/03/2026", usuarios: 2, dono: { nome: "José Almeida", email: "ze@barbeariadoze.com.br" },
+      cob: { teste: "26/03/2026", pago: "12/10/2026", cancela: false, pendente: true, pausada: true, sinc: "17/11/2026 08:14", conf: "17/11/2026 09:00", cus: "cus_Q8k2LmZpT4vXa1" },
+      rec: { estado: "ativa", pode: true, origem: "criada", conta: "acct_1PqR7sTzW2", sinc: "16/11/2026 22:40" } },
+    { id: "8a14e0c3-2f7d-4c55-b1e9-0d3a6f9e8b12", nome: "Studio Lumi", slug: "studio-lumi", status: "ativo", ass: { estado: "ativa", plano: "profissional", liberado: true }, desde: "02/05/2026", usuarios: 5, dono: { nome: "Luana Ribeiro", email: "luana@studiolumi.com" },
+      cob: { teste: "16/05/2026", pago: "02/12/2026", cancela: false, pendente: false, pausada: false, sinc: "02/11/2026 10:03", conf: "17/11/2026 09:00", cus: "cus_R2mN8bQx0Lp3" },
+      rec: { estado: "ativa", pode: true, origem: "vinculada", conta: "acct_1QaB3cDe9F", sinc: "17/11/2026 07:55" } },
+    { id: "c2b7d9e4-6a10-4f8b-8e33-5f1c7a2d4e60", nome: "Clínica Vitta", slug: "clinica-vitta", status: "ativo", ass: { estado: "em_teste", plano: "profissional", liberado: true }, desde: "09/11/2026", usuarios: 3, dono: { nome: "Marina Costa", email: "contato@clinicavitta.med.br" },
+      cob: { teste: "23/11/2026", pago: null, cancela: false, pendente: false, pausada: false, sinc: "09/11/2026 15:21", conf: "17/11/2026 09:00", cus: "cus_S5tY1uVw6Hk9" },
+      rec: { estado: "em_analise", pode: false, origem: "criada", conta: "acct_1RgH4iJk2L", sinc: "16/11/2026 18:02" } },
+    { id: "5e3a8b10-9c4d-4e27-a6f2-1b8d0c7e3f45", nome: "Espaço Ana Nails", slug: "ana-nails", status: "ativo", ass: { estado: "em_graca", plano: "essencial", liberado: true }, desde: "21/06/2026", usuarios: 1, dono: { nome: "Ana Paula Souza", email: "ana.nails@gmail.com" },
+      cob: { teste: "05/07/2026", pago: "21/10/2026", cancela: false, pendente: true, pausada: false, sinc: "15/11/2026 11:40", conf: "17/11/2026 09:00", cus: "cus_T7wE3rTy8Uo1" },
+      rec: { estado: "com_pendencias", pode: false, origem: "criada", conta: "acct_1SmN5oPq7R", sinc: "15/11/2026 11:42" } },
+    { id: "a91f6c2e-3d8b-4a70-9e15-6c4b2d8f0a37", nome: "Oficina do Corte", slug: "oficina-do-corte", status: "suspenso", ass: { estado: "ativa", plano: "essencial", liberado: false }, desde: "30/01/2026", usuarios: 2, dono: { nome: "Rafael Moura", email: "rafa@oficinadocorte.com.br" },
+      cob: { teste: "13/02/2026", pago: "30/11/2026", cancela: false, pendente: false, pausada: false, sinc: "14/11/2026 19:10", conf: "17/11/2026 09:00", cus: "cus_U9iO4pAs2Df6" },
+      rec: { estado: "nao_conectada", pode: false, origem: null, conta: null, sinc: null } },
+    { id: "d4c8e2a6-7b1f-4093-8d5e-2a9f6b3c1e78", nome: "Pet Feliz Banho e Tosa", slug: "pet-feliz", status: "ativo", ass: { estado: "ativa", plano: "profissional", liberado: true }, desde: "14/08/2026", usuarios: 4, dono: { nome: "Carla Mendes", email: "carla@petfeliz.com.br" },
+      cob: { teste: "28/08/2026", pago: "14/12/2026", cancela: true, pendente: false, pausada: false, sinc: "14/11/2026 09:30", conf: "17/11/2026 09:00", cus: "cus_V1gH5jKl3Zx8" },
+      rec: { estado: "ativa", pode: true, origem: "criada", conta: "acct_1TuV6wXy8Z", sinc: "17/11/2026 06:12" } },
+    { id: "f0e2b4d6-1a3c-4e58-9b7d-8c6a4e2f0b19", nome: "Estética Bella Pele", slug: "bella-pele", status: "ativo", ass: { estado: "encerrada", plano: "essencial", liberado: false }, desde: "05/04/2026", usuarios: 1, dono: null,
+      cob: { teste: "19/04/2026", pago: "05/09/2026", cancela: true, pendente: false, pausada: false, sinc: "05/09/2026 00:02", conf: "17/11/2026 09:00", cus: "cus_W3qR7sTu5Vb2" },
+      rec: { estado: "desconectada", pode: false, origem: "vinculada", conta: "acct_1UvW7xYz9A", sinc: "02/09/2026 14:20" } },
+    { id: "17b3d5f7-9e2a-4c6b-8d0f-3e5a7c9b1d24", nome: "Barber Club Centro", slug: "barber-club", status: "ativo", ass: null, desde: "16/11/2026", usuarios: 1, dono: { nome: "Diego Lima", email: "diego@barberclub.com.br" },
+      cob: null, rec: { estado: "nao_conectada", pode: false, origem: null, conta: null, sinc: null } }
+  ];
+  const SELO_ASS = { ativa: ["ok", "Ativa"], em_teste: ["info", "Em teste"], em_graca: ["aviso", "Em carência"], vencida: ["erro", "Vencida"], encerrada: ["neutro", "Encerrada"] };
+  const SELO_REC = { nao_conectada: ["neutro", "Não criada"], cadastro_pendente: ["aviso", "Cadastro pendente"], em_analise: ["info", "Em análise"], ativa: ["ok", "Ativa"], com_pendencias: ["aviso", "Com pendências"], recusada: ["erro", "Recusada"], desconectada: ["erro", "Desconectada"] };
+  const selo = (tom, txt, sem = false) => `<span class="selo ${tom}${sem ? " sem" : ""}">${txt}</span>`;
+  const seloStatus = (s) => s === "ativo" ? selo("ok", "Ativo") : selo("erro", "Suspenso");
+  const seloAss = (a) => a ? selo(...SELO_ASS[a.estado]) : selo("neutro", "Sem assinatura", true);
+  const iniciais = (n) => n.split(/\s+/).filter(p => p.length > 2 || /^[A-Z]/.test(p)).slice(0, 2).map(p => p[0]).join("").toUpperCase();
+
+  const TRILHA = [
+    { dia: "Hoje · 17/11", hora: "09:42", quem: "augusto@seabratech.com", acao: "Assinatura ressincronizada", tenant: "Studio Lumi", motivo: "Lojista diz que pagou ontem e o painel ainda mostra carência.", res: ["ok", "Aplicado"], ip: "177.32.10.4" },
+    { dia: "Hoje · 17/11", hora: "09:15", quem: "ceo@seabratech.com", semConta: true, acao: "Entrada (senha)", tenant: null, motivo: null, res: ["erro", "Recusado"], ip: "45.143.201.77" },
+    { dia: "Hoje · 17/11", hora: "08:58", quem: "augusto@seabratech.com", acao: "Entrada (segundo fator)", tenant: null, motivo: null, res: ["ok", "Aplicado"], ip: "177.32.10.4" },
+    { dia: "Ontem · 16/11", hora: "18:20", quem: "augusto@seabratech.com", acao: "Estabelecimento suspenso", tenant: "Barbearia do Zé", cat: "Pendência na conta", motivo: "Três cobranças recusadas seguidas e o dono não responde aos e-mails desde outubro. Suspenso até regularizar; combinado de reativar assim que o cartão novo passar.", res: ["ok", "Aplicado"], ip: "177.32.10.4" },
+    { dia: "Ontem · 16/11", hora: "18:19", quem: "augusto@seabratech.com", acao: "Estabelecimento suspenso", tenant: "Barbearia do Zé", cat: "Pendência na conta", motivo: "Clique duplo.", res: ["neutro", "Sem efeito"], ip: "177.32.10.4" },
+    { dia: "Ontem · 16/11", hora: "11:05", quem: "augusto@seabratech.com", acao: "Administrador criado", alvo: "carla@seabratech.com", tenant: null, motivo: null, res: ["ok", "Aplicado"], ip: "177.32.10.4" },
+    { dia: "14/11", hora: "19:10", quem: "augusto@seabratech.com", acao: "Estabelecimento suspenso", tenant: "Oficina do Corte", cat: "A pedido do lojista", motivo: "Fechou para reforma até janeiro.", res: ["ok", "Aplicado"], ip: "177.32.10.4" },
+    { dia: "14/11", hora: "10:47", quem: "carla@seabratech.com", acao: "Segundo fator ativado", tenant: null, motivo: null, res: ["ok", "Aplicado"], ip: "189.6.44.120" }
+  ];
+
+  const ADMINS = [
+    { nome: "Augusto Seabra", email: "augusto@seabratech.com", eu: true, ativo: true, totp: true, bloq: false, desde: "02/02/2026" },
+    { nome: "Beatriz Nunes", email: "carla@seabratech.com", ativo: true, totp: true, bloq: false, desde: "16/11/2026" },
+    { nome: "Suporte Noturno", email: "suporte@seabratech.com", ativo: true, totp: false, bloq: false, desde: "16/11/2026" },
+    { nome: "Rodrigo Pires", email: "diego@seabratech.com", ativo: false, totp: true, bloq: false, desde: "10/04/2026" }
+  ];
+
+  /* ---------- Estado ---------- */
+  const E = { tela: "resumo", tenant: null, aba: "dados", disp: "computador", nav: "lateral", carregando: false, status: "", busca: "", login: false, passo: "senha" };
+  const TELAS = [
+    { k: "resumo", rot: "Resumo", ic: "resumo", url: "/" },
+    { k: "estab", rot: "Estabelecimentos", ic: "loja", url: "/estabelecimentos" },
+    { k: "trilha", rot: "Trilha", ic: "trilha", url: "/auditoria" },
+    { k: "admins", rot: "Administradores", ic: "admins", url: "/administradores" }
+  ];
+
+  /* ---------- Notas ---------- */
+  const NOTAS = {
+    casca: [
+      ["visual", "Coluna à esquerda", "Ícones e rótulos, a pílula índigo marca a tela ativa. Embaixo, quem está logado e o Sair, com o lembrete de que recarregar pede login de novo."],
+      ["mov", "A pílula desliza", "Um elemento só, que vai até o item ativo em 240 ms. Entrar num estabelecimento mantém \"Estabelecimentos\" aceso."]
+    ],
+    resumo: [
+      ["visual", "Números em Inter Tight", "Os três números grandes em cima e as cinco assinaturas embaixo. Suspensos fica vermelho só quando passa de zero, como hoje."],
+      ["visual", "Barra de distribuição", "As cinco assinaturas como uma barra dividida, com os mesmos números ao lado. Nenhum dado a mais que a L3."],
+      ["mov", "Números que rolam", "O NumeroRolante da 0047 ao abrir a tela. A barra cresce da esquerda uma vez."]
+    ],
+    estab: [
+      ["visual", "Tabela mais clara", "Avatar com as iniciais, nome e endereço do link juntos, selos com ponto, cabeçalho fixo ao rolar. A linha inteira abre o estabelecimento."],
+      ["visual", "Status em botões", "Todos · Ativos · Suspensos, com rádio nativo por baixo. A busca ganha ícone e mostra que está buscando durante os 350 ms."],
+      ["spec", "Atalho \"/\"", "Apertar \"/\" leva o cursor para a busca. Experimente aqui."],
+      ["visual", "Esqueleto", "Oito linhas cinza no lugar de \"Carregando…\", com a mesma altura da tabela. Use \"Simular carregamento\"."]
+    ],
+    det: [
+      ["visual", "Cabeçalho do estabelecimento", "Avatar, nome, endereço do link e os dois selos juntos. Ações à direita: Ressincronizar e Suspender em vermelho (ou Reativar)."],
+      ["visual", "Sinais da cobrança", "Os quatro Sim/Não viram quatro caixinhas; o que pede atenção fica âmbar. As datas e os ids continuam embaixo, como hoje."],
+      ["spec", "Copiar", "Botão de copiar no id, no e-mail e nos ids do Stripe, com o check desenhado."],
+      ["spec", "Cobrança fora do lugar", "Em \"Oficina do Corte\": suspenso com a cobrança correndo. O aviso âmbar oferece ressincronizar."],
+      ["mov", "Abas e diálogo", "O traço das abas desliza. O diálogo de Suspender entra com esmaecer e escala de 0,97 a 1."]
+    ],
+    trilha: [
+      ["visual", "Agrupada por dia", "Hoje, Ontem e a data, fixos ao rolar; a linha mostra só a hora. A entrada com e-mail inexistente continua marcada como \"conta inexistente\"."],
+      ["visual", "Motivo numa linha", "Categoria em etiqueta e o texto cortado em uma linha, com \"ver tudo\". O filtro de ação continua select e o filtro de estabelecimento continua chip."]
+    ],
+    admins: [
+      ["visual", "Mesma tabela, mais leve", "Avatar com iniciais, \"você\" na sua linha, selos de situação e as ações à direita, como no resto do produto."],
+      ["visual", "Diálogo de gestão", "Usa o mesmo diálogo novo e o código em seis caixas para confirmar com o seu autenticador."]
+    ],
+    login: [
+      ["visual", "Dois passos à vista", "O ProgressoPassos mostra Senha → Código. O aviso de que recarregar pede novo login continua embaixo."],
+      ["visual", "Código em seis caixas", "Colar os seis dígitos preenche tudo. Mantém o one-time-code para o gerenciador de senha."],
+      ["spec", "Tempo do desafio", "O anel mostra quanto falta dos 5 minutos do desafio, terminando 10 s antes do servidor."]
+    ]
+  };
+  function pintarNotas() {
+    const k = E.login ? "login" : E.tela === "det" ? "det" : E.tela;
+    const nomes = { resumo: "Resumo", estab: "Estabelecimentos", det: "Um estabelecimento", trilha: "Trilha", admins: "Administradores", login: "Login" };
+    $("#notas-tit").textContent = nomes[k];
+    const lista = [...(E.login ? [] : NOTAS.casca), ...NOTAS[k]];
+    $("#notas").innerHTML = lista.map(([t, h, p]) => `<div class="nota"><div class="nota-cab"><span class="tag ${t}">${t === "visual" ? "visual" : t === "mov" ? "movimento" : "spec"}</span><b>${h}</b></div><p>${p}</p></div>`).join("");
+  }
+
+  /* ---------- Número rolante ---------- */
+  function rolante(n) {
+    const txt = n.toLocaleString("pt-BR");
+    return `<span class="rola" aria-label="${txt}">${[...txt].map(c => /\d/.test(c) ? `<span class="d" aria-hidden="true"><span class="col" data-d="${c}">${"0123456789".split("").map(x => `<span>${x}</span>`).join("")}</span></span>` : `<span aria-hidden="true">${c}</span>`).join("")}</span>`;
+  }
+  function soltarRolantes(raizEl) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      $$(".col[data-d]", raizEl).forEach(c => c.style.transform = `translateY(-${c.dataset.d * 10}%)`);
+    }));
+  }
+
+  /* ---------- Casca ---------- */
+  function casca() {
+    const celular = E.disp === "celular";
+    const modo = celular ? "topo" : E.nav;
+    app.className = "app " + (celular ? "celular" : modo === "topo" ? "topo" : "");
+    if (E.login) { app.className = "app login"; app.innerHTML = `<div class="login-palco" id="login"></div><div class="toasts" id="toasts"></div>`; pintarLogin(); return; }
+    const links = TELAS.map(t => `<a data-tela="${t.k}" tabindex="0">${modo === "topo" && !celular ? "" : ic(t.ic, 18)}${t.rot}</a>`).join("");
+    if (modo === "lateral") {
+      app.innerHTML = `
+        <aside class="lateral">
+          <div class="marca"><span class="marca-sel">A</span><span><b>Aurea</b><small>Administração</small></span></div>
+          <nav class="nav-v" aria-label="Áreas"><span class="pilula" aria-hidden="true"></span>${links}</nav>
+          <p class="lembrete">${ic("cadeado", 14)}<span>Recarregar a página pede um novo login.</span></p>
+          <div class="lateral-pe">
+            <span class="avatar" style="width:30px;height:30px;font-size:12px;border-radius:9px">AS</span>
+            <span class="quem"><b>Augusto Seabra</b><span>augusto@seabratech.com</span></span>
+            <button class="botao fantasma icone" type="button" title="Sair" aria-label="Sair">${ic("sair", 17)}</button>
+          </div>
+        </aside>
+        <section class="conteudo" id="conteudo"></section>
+        <div class="toasts" id="toasts"></div>`;
+    } else {
+      app.innerHTML = `
+        <header class="topo-barra">
+          <div class="marca" style="padding:0"><span class="marca-sel" style="width:26px;height:26px;font-size:13px;border-radius:8px">A</span><span><b>Aurea</b>${celular ? "" : `<small>Administração</small>`}</span></div>
+          <nav class="nav-h" aria-label="Áreas"><span class="pilula h" aria-hidden="true"></span>${links}</nav>
+          <div class="dir">${celular ? "" : `<span>augusto@seabratech.com</span>`}<button class="botao fantasma ${celular ? "icone" : "peq"}" type="button" aria-label="Sair">${celular ? ic("sair", 17) : "Sair"}</button></div>
+        </header>
+        <section class="conteudo" id="conteudo"></section>
+        <div class="toasts" id="toasts"></div>`;
+    }
+    $$("[data-tela]", app).forEach(a => {
+      const ir = () => { E.tela = a.dataset.tela; E.tenant = null; E.aba = "dados"; carregarEPintar(); };
+      a.addEventListener("click", ir);
+      a.addEventListener("keydown", e => { if (e.key === "Enter") ir(); });
+    });
+    pintar();
+  }
+
+  function moverPilula(animar = true) {
+    const pil = $(".pilula", app); if (!pil) return;
+    const chave = E.tela === "det" ? "estab" : E.tela;
+    const alvo = $(`[data-tela="${chave}"]`, app);
+    $$("[data-tela]", app).forEach(a => a.toggleAttribute("aria-current", a === alvo) || (a === alvo && a.setAttribute("aria-current", "page")));
+    if (alvo) alvo.setAttribute("aria-current", "page");
+    if (!animar) pil.style.transition = "none";
+    if (pil.classList.contains("h")) {
+      pil.style.width = alvo.offsetWidth + "px";
+      pil.style.transform = `translateX(${alvo.offsetLeft}px)`;
+    } else {
+      pil.style.height = alvo.offsetHeight + "px";
+      pil.style.transform = `translateY(${alvo.offsetTop}px)`;
+    }
+    if (!animar) { pil.offsetHeight; pil.style.transition = ""; }
+  }
+
+  /* ---------- Telas ---------- */
+  function telaResumo() {
+    const ativos = 6, susp = 2, reservas = 1847;
+    const est = [["ativa", 3, "#16A34A"], ["em_teste", 1, "#3B82F6"], ["em_graca", 1, "#F59E0B"], ["vencida", 1, "#DC2626"], ["encerrada", 1, "#9CA3AF"]];
+    const total = est.reduce((s, e) => s + e[1], 0);
+    if (E.carregando) return `
+      <div><span class="esq" style="width:260px;height:26px"></span><span class="esq" style="width:220px;height:14px;margin-top:8px"></span></div>
+      <div class="kpis">${[1,2,3].map(() => `<div class="cartao kpi"><span class="esq" style="width:60%;height:13px"></span><span class="esq" style="width:70px;height:34px;margin-top:6px"></span></div>`).join("")}</div>
+      <div class="cartao pad"><span class="esq" style="width:120px;height:16px"></span><span class="esq" style="width:100%;height:14px;margin-top:16px;border-radius:999px"></span></div>`;
+    return `
+      <div class="cab-tela"><div><h2 class="tit">A plataforma em números</h2><p class="sub">Visão geral de todos os estabelecimentos.</p></div></div>
+      <div class="kpis">
+        <div class="cartao kpi"><span class="rot">Estabelecimentos ativos</span><span class="val num">${rolante(ativos)}</span></div>
+        <div class="cartao kpi"><span class="rot">Estabelecimentos suspensos</span><span class="val num ${susp > 0 ? "alerta" : ""}">${rolante(susp)}</span></div>
+        <div class="cartao kpi"><span class="rot">Agendamentos nos últimos 30 dias</span><span class="val num">${rolante(reservas)}</span></div>
+      </div>
+      <div class="cartao pad">
+        <h3>Assinaturas</h3>
+        <div class="distrib" role="img" aria-label="Distribuição das ${total} assinaturas por situação">${est.map(([k, n, c], i) => n ? `<span style="flex:${n};background:${c};animation-delay:${i * 40}ms"></span>` : "").join("")}</div>
+        <div class="legenda-est">${est.map(([k, n, c]) => `<div><span class="r"><i style="background:${c}"></i>${SELO_ASS[k][1] === "Ativa" ? "Ativas" : SELO_ASS[k][1] === "Vencida" ? "Vencidas" : SELO_ASS[k][1] === "Encerrada" ? "Encerradas" : SELO_ASS[k][1]}</span><b class="num">${rolante(n)}</b></div>`).join("")}</div>
+      </div>`;
+  }
+
+  function filtrados() {
+    const b = E.busca.trim().toLowerCase();
+    return T.filter(t => (!E.status || t.status === E.status) && (!b || t.nome.toLowerCase().includes(b) || t.slug.includes(b)));
+  }
+  function telaEstab() {
+    const celular = E.disp === "celular";
+    const ferr = `
+      <div class="ferramentas">
+        <div class="busca">${ic("busca", 16)}<input id="busca" type="search" placeholder="Buscar por nome ou endereço do link" value="${E.busca}" aria-label="Buscar estabelecimento">${celular ? "" : `<kbd id="kbd">/</kbd>`}</div>
+        <div class="seg-app" role="radiogroup" aria-label="Status"><span class="ind" aria-hidden="true"></span>
+          ${[["", "Todos"], ["ativo", "Ativos"], ["suspenso", "Suspensos"]].map(([v, r]) => `<label><input type="radio" name="status" value="${v}" ${E.status === v ? "checked" : ""}>${r}</label>`).join("")}
+        </div>
+      </div>`;
+    const cab = `<div class="cab-tela"><div><h2 class="tit">Estabelecimentos</h2><p class="sub">Todos os clientes da plataforma.</p></div></div>`;
+    if (E.carregando) {
+      const linhas = Array.from({ length: 8 }, () => `<tr><td><div class="cel-nome"><span class="esq" style="width:34px;height:34px;border-radius:10px"></span><span style="flex:1"><span class="esq" style="width:140px;height:13px"></span><span class="esq" style="width:90px;height:11px;margin-top:6px"></span></span></div></td><td><span class="esq" style="width:64px;height:20px;border-radius:999px"></span></td><td><span class="esq" style="width:80px;height:20px;border-radius:999px"></span></td><td><span class="esq" style="width:70px;height:13px"></span></td><td><span class="esq" style="width:76px;height:13px"></span></td><td></td></tr>`).join("");
+      return cab + ferr + (celular ? `<div class="lista-cartoes">${Array.from({ length: 5 }, () => `<div class="cartao"><span class="esq" style="width:60%;height:14px"></span><span class="esq" style="width:40%;height:20px;border-radius:999px"></span></div>`).join("")}</div>` :
+        `<div class="cartao"><div class="tabela-wrap"><table class="t"><thead><tr><th>Estabelecimento</th><th>Status</th><th>Assinatura</th><th>Plano</th><th>Cliente desde</th><th></th></tr></thead><tbody>${linhas}</tbody></table></div></div>`);
+    }
+    const lista = filtrados();
+    const vazio = `<div style="padding:40px 16px;text-align:center;color:var(--a-tinta-2)"><b style="display:block;color:var(--a-tinta)">Nenhum estabelecimento encontrado</b>Confira a busca ou troque o filtro de status.</div>`;
+    const pag = `<div class="paginacao"><span>${lista.length ? `1–${lista.length} de ${lista.length} estabelecimentos` : "Nenhum estabelecimento encontrado"}</span><div class="dir"><button class="botao contorno peq" disabled>${ic("chevE", 15)}Anterior</button><span class="num">1 / 1</span><button class="botao contorno peq" disabled>Próxima${ic("chev", 15)}</button></div></div>`;
+    if (celular) return cab + ferr + `<div class="lista-cartoes">${lista.map(t => `<div class="cartao" data-abre="${t.id}" tabindex="0"><div class="cel-nome"><span class="avatar">${iniciais(t.nome)}</span><span><b>${t.nome}</b><small>/${t.slug}</small></span></div><div class="linha-sel">${seloStatus(t.status)}${seloAss(t.ass)}</div></div>`).join("") || vazio}</div>`;
+    return cab + ferr + `<div class="cartao"><div class="tabela-wrap"><table class="t">
+      <thead><tr><th>Estabelecimento</th><th>Status</th><th>Assinatura</th><th>Plano</th><th>Cliente desde</th><th style="width:36px"></th></tr></thead>
+      <tbody>${lista.map(t => `<tr class="clica" data-abre="${t.id}" tabindex="0">
+        <td><div class="cel-nome"><span class="avatar">${iniciais(t.nome)}</span><span><b>${t.nome}</b><small>/${t.slug}</small></span></div></td>
+        <td>${seloStatus(t.status)}</td><td>${seloAss(t.ass)}</td>
+        <td style="text-transform:capitalize;color:var(--a-tinta-2)">${t.ass ? t.ass.plano : "—"}</td>
+        <td class="num" style="color:var(--a-tinta-2)">${t.desde}</td><td class="seta">${ic("chev", 16)}</td></tr>`).join("")}</tbody>
+      </table>${lista.length ? "" : vazio}</div>${pag}</div>`;
+  }
+
+  const copia = (txt, rot) => `<button class="copiar" type="button" data-copia="${txt}" title="Copiar ${rot}" aria-label="Copiar ${rot}">${ic("copiar", 14)}</button>`;
+  const simNao = (v) => v ? "Sim" : "Não";
+  function telaDet() {
+    const t = T.find(x => x.id === E.tenant);
+    const susp = t.status === "suspenso";
+    const mig = `<div class="migalha"><a data-volta>Estabelecimentos</a>${ic("chev", 14)}<span>${t.nome}</span></div>`;
+    if (E.carregando) return mig + `<div class="cartao cab-det"><span class="esq" style="width:52px;height:52px;border-radius:14px"></span><div class="info"><span class="esq" style="width:200px;height:20px"></span><span class="esq" style="width:120px;height:13px"></span></div></div><div class="grade-det">${[1,2].map(() => `<div class="cartao pad"><span class="esq" style="width:120px;height:15px"></span>${[1,2,3,4].map(() => `<span class="esq" style="width:100%;height:13px;margin-top:14px"></span>`).join("")}</div>`).join("")}</div>`;
+    const diverge = t.cob && ((susp && !t.cob.pausada) || (!susp && t.cob.pausada));
+    const cab = `${mig}
+      <div class="cartao cab-det">
+        <span class="avatar g">${iniciais(t.nome)}</span>
+        <div class="info"><h2 class="tit">${t.nome}</h2><div class="linha"><span class="esmaecido">/${t.slug}</span>${seloStatus(t.status)}${seloAss(t.ass)}</div></div>
+        <div class="acoes">
+          <button class="botao contorno" type="button" data-dlg="ressinc">${ic("recarrega", 15)}Ressincronizar com o Stripe</button>
+          ${susp ? `<button class="botao pri" type="button" data-dlg="reativar">Reativar estabelecimento</button>` : `<button class="botao perigo" type="button" data-dlg="suspender">Suspender estabelecimento</button>`}
+        </div>
+      </div>
+      <div class="abas" role="tablist"><span class="traco" aria-hidden="true"></span><button role="tab" data-aba="dados" aria-selected="${E.aba === "dados"}">Dados</button><button role="tab" data-aba="trilha" aria-selected="${E.aba === "trilha"}">Trilha</button></div>`;
+    if (E.aba === "trilha") {
+      const itens = TRILHA.filter(i => i.tenant === t.nome);
+      return cab + `<div class="cartao entra">${itens.length ? tabelaTrilha(itens, true) : `<div style="padding:36px 16px;text-align:center;color:var(--a-tinta-2)">Nenhum registro deste estabelecimento ainda.</div>`}</div>`;
+    }
+    const c = t.cob;
+    const sinais = c ? `
+      <div class="sinais">
+        <div class="sinal ${t.ass && !t.ass.liberado ? "sim-ruim" : ""}"><span class="r">Acesso liberado</span><b>${t.ass && t.ass.liberado ? ic("check", 15) + "Sim" : ic("x", 15) + "Não"}</b></div>
+        <div class="sinal ${c.pendente ? "sim-ruim" : ""}"><span class="r">Pagamento pendente</span><b>${c.pendente ? ic("alerta", 15) : ""}${simNao(c.pendente)}</b></div>
+        <div class="sinal ${c.cancela ? "sim-ruim" : ""}"><span class="r">Cancela no fim do período</span><b>${simNao(c.cancela)}</b></div>
+        <div class="sinal ${diverge ? "sim-ruim" : ""}"><span class="r">Cobrança pausada</span><b>${c.pausada ? ic("pausa", 14) : ic("play", 14)}${simNao(c.pausada)}</b></div>
+      </div>` : "";
+    return cab + `<div class="grade-det entra">
+      <div class="cartao pad"><h3>Estabelecimento</h3><dl class="pares">
+        <div><dt>Status</dt><dd>${seloStatus(t.status)}</dd></div>
+        <div><dt>Cliente desde</dt><dd class="num">${t.desde}</dd></div>
+        <div><dt>Contas de usuário</dt><dd class="num">${t.usuarios}</dd></div>
+        <div><dt>Identificador</dt><dd><span class="mono">${t.id.slice(0, 8)}…${t.id.slice(-4)}</span>${copia(t.id, "o identificador")}</dd></div>
+      </dl></div>
+      <div class="cartao pad"><h3>Com quem falar</h3>${t.dono ? `<dl class="pares">
+        <div><dt>Responsável</dt><dd>${t.dono.nome}</dd></div>
+        <div><dt>E-mail</dt><dd><a href="mailto:${t.dono.email}" style="color:var(--p-700);text-decoration:none">${t.dono.email}</a>${copia(t.dono.email, "o e-mail")}</dd></div>
+      </dl>` : `<p class="esmaecido" style="margin:0">Nenhum responsável cadastrado.</p>`}</div>
+      <div class="cartao pad larga"><h3>Assinatura e cobrança</h3>
+        ${diverge ? `<div class="aviso-box alerta" style="margin-bottom:14px">${ic("alerta", 17)}<p><b>A cobrança não acompanha o status.</b> O estabelecimento está ${susp ? "suspenso, mas a cobrança no Stripe continua correndo" : "ativo, mas a cobrança no Stripe está pausada"}. A conferência automática conserta na próxima rodada; para resolver agora, use Ressincronizar com o Stripe.</p></div>` : ""}
+        ${sinais}
+        <dl class="pares">
+          <div><dt>Situação</dt><dd>${seloAss(t.ass)}${t.ass ? `<span class="esmaecido" style="text-transform:capitalize">· plano ${t.ass.plano}</span>` : ""}</dd></div>
+          <div><dt>Fim do teste</dt><dd class="num">${c ? c.teste : "—"}</dd></div>
+          <div><dt>Pago até</dt><dd class="num">${c && c.pago ? c.pago : "—"}</dd></div>
+          <div><dt>Atualizada a partir do Stripe em</dt><dd class="num">${c ? c.sinc : "—"}</dd></div>
+          <div><dt>Última conferência</dt><dd class="num">${c ? c.conf : "—"}</dd></div>
+          <div><dt>Cliente no Stripe</dt><dd>${c ? `<span class="mono">${c.cus}</span>${copia(c.cus, "o cliente do Stripe")}` : "—"}</dd></div>
+        </dl>
+      </div>
+      <div class="cartao pad larga"><h3>Recebimentos</h3><dl class="pares">
+        <div><dt>Conta de recebimento</dt><dd>${selo(...SELO_REC[t.rec.estado])}</dd></div>
+        <div><dt>Conta do Stripe pronta para cobrar</dt><dd>${simNao(t.rec.pode)}</dd></div>
+        <div><dt>Origem</dt><dd>${t.rec.origem === "criada" ? "Criada pelo Aurea" : t.rec.origem === "vinculada" ? "Vinculada (o lojista já tinha)" : "—"}</dd></div>
+        <div><dt>Conta no Stripe</dt><dd>${t.rec.conta ? `<span class="mono">${t.rec.conta}</span>${copia(t.rec.conta, "a conta do Stripe")}` : "—"}</dd></div>
+        <div><dt>Última sincronização</dt><dd class="num">${t.rec.sinc || "—"}</dd></div>
+      </dl></div>
+    </div>`;
+  }
+
+  function tabelaTrilha(itens, ocultarTenant = false) {
+    let dia = null; const col = ocultarTenant ? 6 : 7;
+    const linhas = itens.map((i, n) => {
+      const cabDia = i.dia !== dia ? `<tr class="dia"><td colspan="${col}">${i.dia}</td></tr>` : ""; dia = i.dia;
+      const mot = i.motivo ? `<div class="motivo" data-mot="${n}">${i.cat ? `<span class="cat">${i.cat}</span>` : ""}<span class="txt">${i.motivo}</span>${i.motivo.length > 60 ? `<button type="button" data-vertudo>ver tudo</button>` : ""}</div>` : `<span class="esmaecido">—</span>`;
+      return cabDia + `<tr>
+        <td class="num" style="color:var(--a-tinta-2)">${i.hora}</td>
+        <td><span>${i.quem}</span>${i.semConta ? `<span class="flag" title="Nenhuma conta de administrador tem este e-mail.">conta inexistente</span>` : ""}</td>
+        <td>${i.acao}${i.alvo ? `<span class="alvo">conta: ${i.alvo}</span>` : ""}</td>
+        ${ocultarTenant ? "" : `<td>${i.tenant ? `<a style="color:var(--p-700);text-decoration:none;cursor:pointer" data-abre-nome="${i.tenant}">${i.tenant}</a>` : `<span class="esmaecido">—</span>`}</td>`}
+        <td>${mot}</td><td>${selo(...i.res)}</td><td class="mono esmaecido">${i.ip}</td></tr>`;
+    }).join("");
+    return `<div class="tabela-wrap"><table class="t" style="min-width:860px"><thead><tr><th>Hora</th><th>Quem</th><th>O quê</th>${ocultarTenant ? "" : "<th>Estabelecimento</th>"}<th>Motivo</th><th>Resultado</th><th>IP</th></tr></thead><tbody>${linhas}</tbody></table></div>
+      <div class="paginacao"><span>1–${itens.length} de ${itens.length} registros</span><div class="dir"><button class="botao contorno peq" disabled>${ic("chevE", 15)}Anterior</button><span class="num">1 / 1</span><button class="botao contorno peq" disabled>Próxima${ic("chev", 15)}</button></div></div>`;
+  }
+  function telaTrilha() {
+    const cab = `<div class="cab-tela"><div><h2 class="tit">Trilha</h2><p class="sub">Tudo o que foi feito nesta área, inclusive as entradas recusadas.</p></div></div>
+      <div class="ferramentas"><select class="sel" aria-label="Ação"><option>Todas as ações</option><option>Estabelecimento suspenso</option><option>Estabelecimento reativado</option><option>Assinatura ressincronizada</option><option>Entrada (senha)</option></select>
+      ${E.chip ? `<span class="chip">Estabelecimento: ${E.chip}<button type="button" data-tira-chip aria-label="Remover o filtro de estabelecimento">${ic("x", 13)}</button></span>` : ""}</div>`;
+    if (E.carregando) return cab + `<div class="cartao" style="padding:14px">${Array.from({ length: 7 }, () => `<div style="display:flex;gap:16px;padding:10px 0"><span class="esq" style="width:44px;height:13px"></span><span class="esq" style="width:180px;height:13px"></span><span class="esq" style="width:160px;height:13px"></span><span class="esq" style="flex:1;height:13px"></span></div>`).join("")}</div>`;
+    const itens = E.chip ? TRILHA.filter(i => i.tenant === E.chip) : TRILHA;
+    return cab + `<div class="cartao">${tabelaTrilha(itens)}</div>`;
+  }
+
+  function telaAdmins() {
+    const celular = E.disp === "celular";
+    const cab = `<div class="cab-tela"><div><h2 class="tit">Administradores</h2><p class="sub">Quem tem acesso a esta área, que vê todos os estabelecimentos.</p></div><button class="botao pri" type="button" data-toast-info="O diálogo de novo administrador usa o mesmo diálogo e o código em seis caixas.">${ic("mais", 16)}Novo administrador</button></div>`;
+    if (E.carregando) return cab + `<div class="cartao" style="padding:14px">${Array.from({ length: 4 }, () => `<div style="display:flex;gap:14px;align-items:center;padding:10px 0"><span class="esq" style="width:34px;height:34px;border-radius:10px"></span><span class="esq" style="width:200px;height:13px"></span><span class="esq" style="width:70px;height:20px;border-radius:999px"></span></div>`).join("")}</div>`;
+    const selos = (a) => `${a.ativo ? selo("ok", "Ativo") : selo("neutro", "Desativado")}${!a.totp ? " " + selo("aviso", "Autenticador pendente") : ""}${a.bloq ? " " + selo("erro", "Bloqueado") : ""}`;
+    const acoes = (a) => a.ativo ? `<button class="botao contorno peq" type="button">Redefinir senha</button>${a.eu ? "" : `<button class="botao contorno peq perigo-txt" type="button">Desativar</button>`}` : `<button class="botao contorno peq" type="button">Reativar</button>`;
+    const nome = (a) => `<div class="cel-nome"><span class="avatar" style="${a.ativo ? "" : "opacity:.6"}">${iniciais(a.nome)}</span><span><b>${a.nome}${a.eu ? ` <span class="esmaecido" style="font-weight:400;font-size:12px">(você)</span>` : ""}</b><small>${a.email}</small></span></div>`;
+    if (celular) return cab + `<div class="lista-cartoes">${ADMINS.map(a => `<div class="cartao" style="cursor:default">${nome(a)}<div class="linha-sel">${selos(a)}</div><div style="display:flex;gap:6px;justify-content:flex-end">${acoes(a)}</div></div>`).join("")}</div>`;
+    return cab + `<div class="cartao"><div class="tabela-wrap"><table class="t"><thead><tr><th>Administrador</th><th>Situação</th><th>Desde</th><th style="text-align:right">Ações</th></tr></thead><tbody>
+      ${ADMINS.map(a => `<tr style="${a.ativo ? "" : "background:#FAFAFB;color:var(--a-tinta-2)"}"><td>${nome(a)}</td><td><div style="display:flex;gap:6px;flex-wrap:wrap">${selos(a)}</div></td><td class="num" style="color:var(--a-tinta-2)">${a.desde}</td><td><div style="display:flex;gap:6px;justify-content:flex-end">${acoes(a)}</div></td></tr>`).join("")}
+    </tbody></table></div></div>`;
+  }
+
+  /* ---------- Pintura ---------- */
+  function pintar() {
+    const c = $("#conteudo", app); if (!c) return;
+    const html = { resumo: telaResumo, estab: telaEstab, det: telaDet, trilha: telaTrilha, admins: telaAdmins }[E.tela]();
+    c.innerHTML = `<div class="conteudo-in entra">${html}</div>`;
+    c.scrollTop = 0;
+    const urlT = E.tela === "det" ? `/estabelecimentos/${E.tenant.slice(0, 8)}` : TELAS.find(t => t.k === E.tela).url;
+    $("#url").textContent = "admin.aurea.app" + urlT;
+    ligar(c);
+    moverPilula();
+    soltarRolantes(c);
+    pintarNotas();
+  }
+  function pintarParcial() { // só a tela, sem refazer a entrada (busca e filtro)
+    const c = $("#conteudo", app);
+    const foco = document.activeElement && document.activeElement.id === "busca";
+    const pos = foco ? document.activeElement.selectionStart : 0;
+    c.firstElementChild.classList.remove("entra");
+    c.firstElementChild.innerHTML = telaEstab();
+    ligar(c);
+    if (foco) { const i = $("#busca", c); i.focus(); i.setSelectionRange(pos, pos); }
+  }
+  function carregarEPintar() {
+    E.carregando = true; pintar();
+    setTimeout(() => { E.carregando = false; pintar(); }, 650 * (raiz.style.getPropertyValue("--vel") || 1));
+  }
+
+  function moverInd(seg, animar = true) {
+    const ind = $(".ind", seg); const ativo = $("input:checked", seg).parentElement;
+    if (!animar) ind.style.transition = "none";
+    ind.style.width = ativo.offsetWidth + "px"; ind.style.transform = `translateX(${ativo.offsetLeft}px)`;
+    if (!animar) { ind.offsetHeight; ind.style.transition = ""; }
+  }
+  function moverTraco(abas, animar = true) {
+    const tr = $(".traco", abas), at = $('[aria-selected="true"]', abas);
+    if (!animar) tr.style.transition = "none";
+    tr.style.width = at.offsetWidth + "px"; tr.style.transform = `translateX(${at.offsetLeft}px)`;
+    if (!animar) { tr.offsetHeight; tr.style.transition = ""; }
+  }
+
+  let tBusca = null;
+  function ligar(c) {
+    $$("[data-abre]", c).forEach(el => {
+      const abre = () => { E.tenant = el.dataset.abre; E.tela = "det"; E.aba = "dados"; carregarEPintar(); };
+      el.addEventListener("click", abre); el.addEventListener("keydown", e => { if (e.key === "Enter") abre(); });
+    });
+    $$("[data-abre-nome]", c).forEach(el => el.addEventListener("click", () => { E.tenant = T.find(t => t.nome === el.dataset.abreNome).id; E.tela = "det"; E.aba = "dados"; carregarEPintar(); }));
+    $$("[data-volta]", c).forEach(el => el.addEventListener("click", () => { E.tela = "estab"; E.tenant = null; carregarEPintar(); }));
+    const seg = $(".seg-app", c);
+    if (seg) {
+      moverInd(seg, false);
+      $$("input", seg).forEach(i => i.addEventListener("change", () => { E.status = i.value; moverInd(seg); setTimeout(pintarParcial, 0); }));
+    }
+    const busca = $("#busca", c);
+    if (busca) busca.addEventListener("input", () => {
+      E.busca = busca.value;
+      const wrap = busca.parentElement; const k = $("#kbd", wrap); if (k) k.hidden = true;
+      if (!$(".gira", wrap)) wrap.insertAdjacentHTML("beforeend", '<span class="gira" aria-hidden="true"></span>');
+      clearTimeout(tBusca); tBusca = setTimeout(pintarParcial, 350);
+    });
+    const abas = $(".abas", c);
+    if (abas) {
+      moverTraco(abas, false);
+      $$("[data-aba]", abas).forEach(b => b.addEventListener("click", () => {
+        if (E.aba === b.dataset.aba) return;
+        E.aba = b.dataset.aba;
+        $$("[data-aba]", abas).forEach(x => x.setAttribute("aria-selected", x === b));
+        moverTraco(abas);
+        setTimeout(() => {
+          const cont = $("#conteudo", app); const y = cont.scrollTop;
+          const novo = document.createElement("div"); novo.innerHTML = telaDet();
+          const atual = cont.firstElementChild; atual.classList.remove("entra");
+          atual.lastElementChild.replaceWith(novo.lastElementChild);
+          ligarDentroDoDetalhe(atual);
+          cont.scrollTop = y;
+        }, 0);
+      }));
+    }
+    ligarDentroDoDetalhe(c);
+    $$("[data-tira-chip]", c).forEach(b => b.addEventListener("click", () => { E.chip = null; pintar(); }));
+    $$("[data-toast-info]", c).forEach(b => b.addEventListener("click", () => toast("info", b.dataset.toastInfo)));
+  }
+  function ligarDentroDoDetalhe(c) {
+    $$("[data-dlg]", c).forEach(b => { if (b.dataset.ligado) return; b.dataset.ligado = 1; b.addEventListener("click", () => dialogo(b.dataset.dlg)); });
+    $$("[data-copia]", c).forEach(b => { if (b.dataset.ligado) return; b.dataset.ligado = 1; b.addEventListener("click", () => {
+      const ok = () => { b.classList.add("ok"); b.innerHTML = `<svg class="desenha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`; setTimeout(() => { b.classList.remove("ok"); b.innerHTML = ic("copiar", 14); }, 1600); };
+      try { navigator.clipboard.writeText(b.dataset.copia).then(ok, ok); } catch (e) { ok(); }
+    }); });
+    $$("[data-vertudo]", c).forEach(b => { if (b.dataset.ligado) return; b.dataset.ligado = 1; b.addEventListener("click", () => { const m = b.parentElement; m.classList.toggle("aberto"); b.textContent = m.classList.contains("aberto") ? "ver menos" : "ver tudo"; }); });
+    $$("[data-abre-nome]", c).forEach(el => { if (el.dataset.ligado) return; el.dataset.ligado = 1; });
+  }
+
+  /* ---------- Diálogo ---------- */
+  function dialogo(tipo) {
+    const t = T.find(x => x.id === E.tenant);
+    const susp = tipo === "suspender", ress = tipo === "ressinc";
+    const titulo = susp ? "Suspender estabelecimento" : ress ? "Ressincronizar com o Stripe" : "Reativar estabelecimento";
+    const aviso = susp ? "<b>A cobrança no Stripe é pausada</b> enquanto durar a suspensão, e o dono recebe um e-mail com a categoria escolhida. O motivo fica só na trilha."
+      : ress ? "Puxa do Stripe o estado atual da assinatura e o grava aqui. <b>Não muda nada no Stripe.</b> O motivo fica na trilha."
+      : "A cobrança é retomada e o dono recebe um e-mail avisando que o estabelecimento voltou ao ar.";
+    const veu = document.createElement("div"); veu.className = "veu";
+    veu.innerHTML = `<div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+      <div><h4 id="dlg-t">${titulo}</h4><p class="sub" style="margin-top:4px">${t.nome}</p></div>
+      <div class="aviso-box ${susp ? "alerta" : "info"}">${ic(susp ? "alerta" : "recarrega", 17)}<p>${aviso}</p></div>
+      ${susp ? `<fieldset class="campo" style="border:0;padding:0;margin:0"><legend style="font-size:13px;font-weight:500;margin-bottom:6px">O que o dono vai ler no e-mail</legend><div class="opcoes">
+        <label class="opcao"><input type="radio" name="cat" value="a_pedido"><span><b>A pedido do lojista</b><small>Ele pediu para pausar.</small></span></label>
+        <label class="opcao"><input type="radio" name="cat" value="pendencia" checked><span><b>Pendência na conta</b><small>Pagamento ou cadastro em aberto.</small></span></label>
+        <label class="opcao"><input type="radio" name="cat" value="termos"><span><b>Uso em desacordo com os termos</b><small>Abuso ou fraude.</small></span></label>
+      </div></fieldset>` : ""}
+      <label class="campo"><span>Motivo (fica na trilha)</span><textarea id="dlg-motivo" rows="3" maxlength="500" placeholder="Ex.: três cobranças recusadas e sem resposta aos e-mails."></textarea>
+        <span class="ajuda"><span id="dlg-erro">Mínimo de 3 caracteres.</span><span class="num" id="dlg-cont">0 / 500</span></span></label>
+      <div class="rodape-dlg"><button class="botao contorno" type="button" data-fecha>Cancelar</button><button class="botao ${susp ? "perigo" : "pri"}" type="button" data-confirma>${susp ? "Suspender" : ress ? "Ressincronizar" : "Reativar"}</button></div>
+    </div>`;
+    app.appendChild(veu);
+    const ta = $("#dlg-motivo", veu); ta.focus();
+    ta.addEventListener("input", () => { $("#dlg-cont", veu).textContent = `${ta.value.length} / 500`; const e = $("#dlg-erro", veu); e.classList.remove("erro"); e.textContent = "Mínimo de 3 caracteres."; });
+    const fechar = () => { veu.classList.add("sai"); setTimeout(() => veu.remove(), 200 * (+raiz.style.getPropertyValue("--vel") || 1)); };
+    veu.addEventListener("click", e => { if (e.target === veu) fechar(); });
+    veu.addEventListener("keydown", e => { if (e.key === "Escape") fechar(); });
+    $("[data-fecha]", veu).addEventListener("click", fechar);
+    $("[data-confirma]", veu).addEventListener("click", (ev) => {
+      if (ta.value.trim().length < 3) { const e = $("#dlg-erro", veu); e.classList.add("erro"); e.textContent = "Escreva o motivo, com pelo menos 3 caracteres."; ta.focus(); return; }
+      const b = ev.currentTarget; b.disabled = true; b.innerHTML = `<span class="gira"></span>${b.textContent}`;
+      setTimeout(() => {
+        fechar();
+        if (susp) { t.status = "suspenso"; t.ass && (t.ass.liberado = false); t.cob && (t.cob.pausada = true); toast("sucesso", "Estabelecimento suspenso. Cobrança pausada no Stripe."); }
+        else if (ress) { if (t.cob) t.cob.pausada = t.status === "suspenso"; toast("sucesso", "Assinatura conferida com o Stripe."); }
+        else { t.status = "ativo"; t.ass && (t.ass.liberado = true); t.cob && (t.cob.pausada = false); toast("sucesso", "Estabelecimento reativado. Cobrança retomada no Stripe."); }
+        TRILHA.unshift({ dia: "Hoje · 17/11", hora: "09:50", quem: "augusto@seabratech.com", acao: susp ? "Estabelecimento suspenso" : ress ? "Assinatura ressincronizada" : "Estabelecimento reativado", tenant: t.nome, cat: susp ? "Pendência na conta" : null, motivo: ta.value.trim(), res: ["ok", "Aplicado"], ip: "177.32.10.4" });
+        pintar();
+      }, 900 * (+raiz.style.getPropertyValue("--vel") || 1));
+    });
+  }
+
+  /* ---------- Toast ---------- */
+  function toast(tipo, msg) {
+    const box = $("#toasts", app); if (!box) return;
+    const el = document.createElement("div"); el.className = `toast ${tipo}`; el.setAttribute("role", "status");
+    el.innerHTML = `${ic(tipo === "erro" ? "alerta" : "check", 17)}<span>${msg}</span><span class="tempo" style="animation-duration:${3.8 * (+raiz.style.getPropertyValue("--vel") || 1)}s"></span>`;
+    const sai = () => { el.classList.add("sai"); setTimeout(() => el.remove(), 200 * (+raiz.style.getPropertyValue("--vel") || 1)); };
+    el.addEventListener("click", sai); $(".tempo", el).addEventListener("animationend", sai);
+    box.appendChild(el);
+  }
+
+  /* ---------- Login ---------- */
+  let tAnel = null;
+  function pintarLogin() {
+    clearInterval(tAnel);
+    $("#url").textContent = "admin.aurea.app/entrar";
+    const p = E.passo;
+    const passos = `<div class="passos" aria-label="Passo ${p === "senha" ? 1 : 2} de 2">
+      <span class="p ${p === "senha" ? "ativo" : "feito"}"><i>${p === "senha" ? "1" : ic("check", 12)}</i>Senha</span>
+      <span class="fio ${p !== "senha" ? "cheio" : ""}"><span></span></span>
+      <span class="p ${p !== "senha" ? "ativo" : ""}"><i>2</i>Código</span></div>`;
+    const corpo = p === "senha" ? `
+      <div class="troca-passo">
+        <label class="campo"><span>E-mail</span><input type="email" value="augusto@seabratech.com" autocomplete="username"></label>
+        <label class="campo"><span>Senha</span><input type="password" value="exemplo-de-senha" autocomplete="current-password"></label>
+        <button class="botao pri" type="button" id="lg-entrar" style="height:40px">Continuar</button>
+      </div>` : `
+      <div class="troca-passo">
+        <div><b style="font-size:14px">Código do autenticador</b><p class="sub" style="margin-top:2px">Abra o app autenticador e digite os 6 números.</p></div>
+        <div class="otp" id="otp" role="group" aria-label="Código de 6 dígitos">${[0,1,2,3,4,5].map(i => `${i === 3 ? '<span class="meio" aria-hidden="true"></span>' : ""}<input inputmode="numeric" maxlength="1" ${i === 0 ? 'autocomplete="one-time-code"' : ""} aria-label="Dígito ${i + 1}">`).join("")}</div>
+        <div class="anel-linha"><svg class="anel" viewBox="0 0 28 28" aria-hidden="true"><circle class="fundo" cx="14" cy="14" r="11"/><circle class="frente" id="anel" cx="14" cy="14" r="11" stroke-dasharray="69.1" stroke-dashoffset="0"/></svg><span>Este passo vale mais <b id="anel-txt" class="num">4:50</b></span><span class="tag spec" style="margin-left:auto">spec</span></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><button class="link-app" type="button" id="lg-voltar">Voltar</button><button class="link-app" type="button">Usar um código de recuperação</button></div>
+      </div>`;
+    $("#login", app).innerHTML = `<div class="login-caixa">
+      <div class="login-cab"><span class="marca-sel" style="width:40px;height:40px;font-size:19px;border-radius:12px">A</span><b>Aurea · Administração</b><small>SeabraTech</small></div>
+      <div class="cartao login-card">${passos}${corpo}</div>
+      <p class="nota-login">Por segurança, esta área não guarda sua sessão no navegador: recarregar a página pede um novo login.</p></div>`;
+    pintarNotas();
+    if (p === "senha") {
+      $("#lg-entrar", app).addEventListener("click", (ev) => { const b = ev.currentTarget; b.disabled = true; b.innerHTML = `<span class="gira"></span>Continuar`; setTimeout(() => { E.passo = "codigo"; pintarLogin(); }, 600); });
+    } else {
+      $("#lg-voltar", app).addEventListener("click", () => { E.passo = "senha"; pintarLogin(); });
+      const ins = $$("#otp input", app); ins[0].focus();
+      ins.forEach((inp, i) => {
+        inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, "").slice(-1); inp.classList.toggle("cheio", !!inp.value); if (inp.value && ins[i + 1]) ins[i + 1].focus(); checar(); });
+        inp.addEventListener("keydown", e => { if (e.key === "Backspace" && !inp.value && ins[i - 1]) { ins[i - 1].focus(); ins[i - 1].value = ""; ins[i - 1].classList.remove("cheio"); } });
+        inp.addEventListener("paste", e => { const d = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 6); if (!d) return; e.preventDefault(); [...d].forEach((x, j) => { ins[j].value = x; ins[j].classList.add("cheio"); }); ins[Math.min(d.length, 5)].focus(); checar(); });
+      });
+      function checar() { if (ins.every(x => x.value)) setTimeout(() => { E.login = false; E.passo = "senha"; casca(); toast("sucesso", "Bem-vindo de volta, Augusto."); }, 350); }
+      let resta = 290; const anel = $("#anel", app), txt = $("#anel-txt", app);
+      tAnel = setInterval(() => { resta--; if (!anel.isConnected) return clearInterval(tAnel); anel.style.strokeDashoffset = (69.1 * (1 - resta / 290)).toFixed(1); txt.textContent = `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, "0")}`; if (resta <= 0) clearInterval(tAnel); }, 1000);
+    }
+  }
+
+  /* ---------- Atalho "/" ---------- */
+  document.addEventListener("keydown", e => {
+    if (e.key !== "/" || E.tela !== "estab" || E.login) return;
+    const alvo = e.target; if (alvo.matches("input, textarea, select")) return;
+    const b = $("#busca", app); if (!b) return;
+    const r = janela.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
+    e.preventDefault(); b.focus();
+  });
+
+  /* ---------- Controles ---------- */
+  $$("[data-ctl]").forEach(g => g.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    $$("button", g).forEach(x => x.setAttribute("aria-pressed", x === b));
+    const v = b.dataset.v, k = g.dataset.ctl;
+    if (k === "tela") { E.disp = v; janela.classList.toggle("celular", v === "celular"); casca(); }
+    if (k === "nav") { E.nav = v; casca(); }
+    if (k === "vel") raiz.style.setProperty("--vel", v);
+    if (k === "mov") raiz.classList.toggle("reduzido", v === "reduzido");
+  }));
+  $("#btn-carregar").addEventListener("click", () => { if (E.login) { E.login = false; casca(); } carregarEPintar(); });
+  $("#btn-login").addEventListener("click", () => { E.login = !E.login; E.passo = "senha"; $("#btn-login").textContent = E.login ? "Voltar ao app" : "Ver o login"; casca(); });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { raiz.classList.add("reduzido"); $$('[data-ctl="mov"] button').forEach(b => b.setAttribute("aria-pressed", b.dataset.v === "reduzido")); }
+  addEventListener("resize", () => { moverPilula(false); const s = $(".seg-app", app); if (s) moverInd(s, false); const a = $(".abas", app); if (a) moverTraco(a, false); });
+  if (document.fonts) document.fonts.ready.then(() => { moverPilula(false); const s = $(".seg-app", app); if (s) moverInd(s, false); const a = $(".abas", app); if (a) moverTraco(a, false); });
+
+  /* ---------- Antes e depois ---------- */
+  const b = (w, h, c = "b", x = "") => `<div class="${c}" style="width:${w};height:${h}px;${x}"></div>`;
+  const AD = [
+    { t: "Casca", p: "As abas saem do topo e vão para uma coluna com ícones. O topo deixa de existir no computador.",
+      a: `<div class="r">${b("18%", 8)}${b("10%", 8, "p")}${b("12%", 8, "b2")}${b("8%", 8, "b2")}${b("12%", 8, "b2")}<div style="flex:1"></div>${b("14%", 8, "b2")}</div>${b("100%", 1, "b2")}${b("40%", 10)}${b("100%", 60, "b2")}`,
+      d: `<div class="r" style="flex:1">${`<div style="width:24%;display:flex;flex-direction:column;gap:5px;background:#F6F6F8;border-radius:4px;padding:5px">${b("70%", 9)}${b("100%", 8, "p")}${b("80%", 7, "b2")}${b("70%", 7, "b2")}${b("85%", 7, "b2")}<div style="flex:1"></div>${b("90%", 9, "b2")}</div>`}<div style="flex:1;display:flex;flex-direction:column;gap:5px">${b("45%", 10)}${b("100%", 26, "b2")}${b("100%", 40, "b2")}</div></div>` },
+    { t: "Um estabelecimento", p: "Nome, selos e ações num cabeçalho só. Os quatro Sim/Não viram caixinhas, e a divergência ganha aviso.",
+      a: `${b("22%", 6, "p")}${b("40%", 10)}<div class="r">${b("50%", 8, "b2")}<div style="flex:1"></div>${b("20%", 10, "b2")}${b("20%", 10, "v")}</div><div class="r">${b("49%", 40, "b2")}${b("49%", 40, "b2")}</div>${b("100%", 46, "b2")}`,
+      d: `<div class="r" style="background:#F6F6F8;padding:5px;border-radius:4px">${b("12%", 18)}<div style="flex:1;display:flex;flex-direction:column;gap:4px">${b("50%", 8)}${b("70%", 6, "b2")}</div>${b("18%", 10, "b2")}${b("18%", 10, "v")}</div><div class="r">${b("49%", 34, "b2")}${b("49%", 34, "b2")}</div>${b("100%", 8, "a")}<div class="r">${b("24%", 14, "b2")}${b("24%", 14, "a")}${b("24%", 14, "b2")}${b("24%", 14, "b2")}</div>${b("100%", 22, "b2")}` },
+    { t: "Trilha", p: "A data deixa de se repetir em cada linha: vira cabeçalho do dia, e o motivo longo fica numa linha.",
+      a: `${b("30%", 10)}${b("40%", 8, "b2")}${Array.from({ length: 6 }, () => `<div class="r">${b("16%", 7)}${b("22%", 7, "b2")}${b("18%", 7, "b2")}${b("30%", 14, "b2")}${b("8%", 7, "b2")}</div>`).join("")}`,
+      d: `${b("30%", 10)}${b("40%", 8, "b2")}${b("100%", 7, "b")}${Array.from({ length: 3 }, () => `<div class="r">${b("8%", 7)}${b("22%", 7, "b2")}${b("18%", 7, "b2")}${b("36%", 7, "b2")}${b("8%", 7, "b2")}</div>`).join("")}${b("100%", 7, "b")}${Array.from({ length: 2 }, () => `<div class="r">${b("8%", 7)}${b("22%", 7, "b2")}${b("18%", 7, "b2")}${b("36%", 7, "b2")}${b("8%", 7, "b2")}</div>`).join("")}` },
+    { t: "Login", p: "Os dois passos à vista, o código em seis caixas e o tempo que resta do desafio.",
+      a: `<div style="margin:auto;width:60%;display:flex;flex-direction:column;gap:5px">${b("70%", 9, "b", "margin:0 auto")}${b("100%", 12, "b2")}${b("100%", 12, "b2")}${b("100%", 12, "p")}</div>`,
+      d: `<div style="margin:auto;width:60%;display:flex;flex-direction:column;gap:5px">${b("16%", 14, "p", "margin:0 auto")}${b("70%", 8, "b", "margin:0 auto")}<div class="r">${b("12%", 7, "p")}${b("70%", 2, "p", "align-self:center")}${b("12%", 7, "b2")}</div><div class="r">${Array.from({ length: 6 }, () => b("14%", 16, "b2")).join("")}</div>${b("50%", 7, "b2")}</div>` }
+  ];
+  $("#ad").innerHTML = AD.map(x => `<article class="ad"><h3>${x.t}</h3><p>${x.p}</p><div class="ad-par"><figure><figcaption>Hoje</figcaption><div class="wf">${x.a}</div></figure><figure><figcaption>Proposta</figcaption><div class="wf">${x.d}</div></figure></div></article>`).join("");
+
+  /* ---------- Catálogo de movimento ---------- */
+  const MOV = [
+    { t: "Pílula da navegação", m: "base 240 · saída", p: "Um elemento só, que vai até o item ativo.", palco: `<div style="position:relative;display:flex;flex-direction:column;gap:2px;width:150px" class="mv-nav"><span class="pilula" style="height:28px"></span>${["Resumo", "Estabelecimentos", "Trilha"].map(x => `<a style="position:relative;z-index:1;padding:4px 10px;font-size:12.5px;color:var(--a-tinta-2)">${x}</a>`).join("")}</div>`,
+      tocar: (el) => { const n = $(".mv-nav", el), pil = $(".pilula", n), as = $$("a", n); n.i = ((n.i || 0) + 1) % 3; const a = as[n.i]; pil.style.height = a.offsetHeight + "px"; pil.style.transform = `translateY(${a.offsetTop}px)`; } },
+    { t: "Troca de tela", m: "rápido 160 · só opacidade", p: "As telas são irmãs: nenhuma entra de lado.", palco: `<div class="mv-tela" style="width:70%;height:70px;border-radius:10px;background:var(--a-sup);border:1px solid var(--a-linha);display:grid;place-items:center">Estabelecimentos</div>`,
+      tocar: (el) => { const d = $(".mv-tela", el); d.classList.remove("entra"); d.offsetWidth; d.textContent = d.textContent === "Trilha" ? "Estabelecimentos" : "Trilha"; d.classList.add("entra"); } },
+    { t: "Esqueleto", m: "brilho 1,4 s · some no reduzido", p: "Ocupa a altura da tabela, para nada pular quando os dados chegam.", palco: `<div style="width:80%;display:flex;flex-direction:column;gap:8px">${[1,2,3].map(() => `<div style="display:flex;gap:8px;align-items:center"><span class="esq" style="width:26px;height:26px;border-radius:8px"></span><span class="esq" style="flex:1;height:11px"></span><span class="esq" style="width:46px;height:16px;border-radius:999px"></span></div>`).join("")}</div>`, tocar: null },
+    { t: "Número que rola", m: "rola 420 · saída", p: "Os números do Resumo ao abrir a tela.", palco: `<div class="mv-num" style="font-family:var(--f-titulo);font-size:34px;font-weight:600"></div>`,
+      tocar: (el) => { const d = $(".mv-num", el); d.innerHTML = rolante(Math.floor(800 + Math.random() * 1400)); soltarRolantes(d); } },
+    { t: "Abas do estabelecimento", m: "base 240 · saída", p: "O traço desliza e muda de largura.", palco: `<div class="abas mv-abas" style="width:80%"><span class="traco"></span><button aria-selected="true">Dados</button><button aria-selected="false">Trilha</button></div>`,
+      tocar: (el) => { const a = $(".mv-abas", el); const bs = $$("button", a); const prox = bs.find(x => x.getAttribute("aria-selected") === "false"); bs.forEach(x => x.setAttribute("aria-selected", x === prox)); moverTraco(a); } },
+    { t: "Diálogo", m: "base 240 · esmaecer + escala 0,97", p: "Entra do centro, termina em transform: none. No reduzido, só esmaece.", palco: `<div class="mv-dlg" style="width:62%;padding:12px;border-radius:14px;background:var(--a-sup);box-shadow:0 12px 30px -10px rgba(15,17,21,.3);display:flex;flex-direction:column;gap:7px"><b style="font-size:13px">Suspender estabelecimento</b><span class="esq" style="height:9px;animation:none"></span><div style="display:flex;justify-content:flex-end;gap:6px"><span class="botao contorno peq" style="height:22px">Cancelar</span><span class="botao perigo peq" style="height:22px">Suspender</span></div></div>`,
+      tocar: (el) => { const d = $(".mv-dlg", el); d.style.animation = "none"; d.offsetWidth; d.style.animation = "abre var(--dur-base) var(--ease-saida)"; } },
+    { t: "Toast", m: "base 240 · sobe 12 px · tempo 3,8 s", p: "Canto de baixo à direita, com a linha do tempo que falta.", palco: `<div class="mv-toast" style="position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:12px"></div>`,
+      tocar: (el) => { const d = $(".mv-toast", el); d.innerHTML = `<div class="toast sucesso" style="width:210px;font-size:12px">${ic("check", 15)}<span>Assinatura conferida com o Stripe.</span><span class="tempo" style="animation-duration:${3.8 * (+raiz.style.getPropertyValue("--vel") || 1)}s"></span></div>`; } },
+    { t: "Copiar", m: "base 240 · traço desenhado", p: "O ícone vira um check que se desenha, e volta depois de 1,6 s.", palco: `<div style="display:flex;align-items:center;gap:6px"><span class="mono">cus_Q8k2LmZpT4vXa1</span><button class="copiar mv-cp" type="button" aria-label="Copiar">${ic("copiar", 14)}</button></div>`,
+      tocar: (el) => $(".mv-cp", el).click() },
+    { t: "Código em caixas", m: "rápido 160 · mola", p: "Cada dígito que entra dá um pulo curto. Sem pulo no reduzido.", palco: `<div class="otp mv-otp">${[0,1,2,3,4,5].map(() => `<input disabled style="width:30px;height:38px;font-size:16px">`).join("")}</div>`,
+      tocar: (el) => { const ins = $$(".mv-otp input", el); ins.forEach(x => { x.value = ""; x.classList.remove("cheio"); }); "482913".split("").forEach((d, i) => setTimeout(() => { ins[i].value = d; ins[i].classList.add("cheio"); }, 140 * i * (+raiz.style.getPropertyValue("--vel") || 1))); } },
+    { t: "Seta da linha", m: "rápido 160 · 4 px", p: "Passar o mouse numa linha mostra que ela abre o estabelecimento.", palco: `<table class="t" style="width:86%;background:var(--a-sup);border-radius:10px;overflow:hidden"><tbody><tr class="clica mv-linha"><td><b>Studio Lumi</b></td><td>${selo("ok", "Ativo")}</td><td class="seta">${ic("chev", 15)}</td></tr></tbody></table>`,
+      tocar: (el) => { const l = $(".mv-linha", el); l.style.background = "#F9F9FB"; const s = $(".seta", l); s.style.opacity = 1; s.style.transform = "none"; setTimeout(() => { l.style.background = ""; s.style.opacity = ""; s.style.transform = ""; }, 1400); } }
+  ];
+  $("#mov").innerHTML = MOV.map((m, i) => `<article class="mov"><div class="mov-cab"><h3>${m.t}</h3>${m.tocar ? `<button class="btn-moldura" type="button" data-mov="${i}">Tocar</button>` : ""}</div><div class="mov-palco" id="mv-${i}">${m.palco}</div><p>${m.p}</p><span class="meta">${m.m}</span></article>`).join("");
+  $$("[data-mov]").forEach(bt => bt.addEventListener("click", () => MOV[bt.dataset.mov].tocar($("#mv-" + bt.dataset.mov))));
+  $$(".mv-cp").forEach(bt => bt.addEventListener("click", () => { bt.classList.add("ok"); bt.innerHTML = `<svg class="desenha" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>`; setTimeout(() => { bt.classList.remove("ok"); bt.innerHTML = ic("copiar", 14); }, 1600); }));
+  requestAnimationFrame(() => { const a = $(".mv-abas"); if (a) moverTraco(a, false); const n = $(".mv-nav"); if (n) { const pil = $(".pilula", n), x = $("a", n); pil.style.height = x.offsetHeight + "px"; } MOV[3].tocar($("#mv-3")); });
+
+  /* ---------- Início ---------- */
+  casca();
+})();
+</script>

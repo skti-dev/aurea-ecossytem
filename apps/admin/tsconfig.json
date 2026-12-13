@@ -1,0 +1,12 @@
+{
+  "extends": "@aurea/config/tsconfig/react.json",
+  "compilerOptions": {
+    // ⚠️ `node` é obrigatório aqui, diferente do painel. Um array `types` explícito
+    // SUBSTITUI a inclusão automática de `@types/*`, e os testes estruturais
+    // (`guardas.gate.spec.ts`) leem o próprio código-fonte com `node:fs` e `__dirname`,
+    // no padrão dos `*.gate.spec.ts` da api. Sem `node`, o typecheck quebra com
+    // TS2307/TS2304 — e quebraria só quando o teste fosse escrito, não no scaffold.
+    "types": ["vite/client", "react", "react-dom", "node"]
+  },
+  "include": ["src", "vite.config.ts", "tailwind.config.ts"]
+}

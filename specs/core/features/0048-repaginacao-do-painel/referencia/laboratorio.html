@@ -1,0 +1,1554 @@
+<title>Laboratório do Painel</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
+<style>
+/* Layout: mesma moldura do laboratório da rodada 1 — controles fixos; protótipo (celular ou computador) + notas; fundos; wireframes; movimento; tokens; decisões. */
+:root {
+  /* Moldura do laboratório */
+  --bg: #F3F4F7;
+  --superficie: #FFFFFF;
+  --tinta: #14161C;
+  --tinta-2: #4A4F5C;
+  --tinta-3: #7B8090;
+  --linha: #E1E3EA;
+  --destaque: #14161C;
+  --sobre-destaque: #FFFFFF;
+  --tag-visual-bg: #E8EEFF; --tag-visual: #2F48B8;
+  --tag-mov-bg: #E6F6EF;    --tag-mov: #156B47;
+  --tag-spec-bg: #FFF1DE;   --tag-spec: #8A4B00;
+  --rec-bg: #14161C; --rec: #FFFFFF;
+
+  /* Mundo do app (sempre claro: o painel não tem tema escuro) */
+  --a-bg: #F6F6F8;
+  --a-sup: #FFFFFF;
+  --a-tinta: #15171E;
+  --a-tinta-2: #5B606D;
+  --a-tinta-3: #9095A1;
+  --a-linha: #E6E7EC;
+  --a-linha-2: #F0F1F4;
+  --a-ok: #157A4A; --a-ok-bg: #E4F5EC; --a-ok-forte: #16A34A;
+  --a-erro: #B42318; --a-erro-bg: #FDECEA; --a-erro-forte: #DC2626;
+  --a-aviso: #92400E; --a-aviso-bg: #FEF3C7; --a-aviso-borda: #FCD34D;
+  --a-info-forte: #1F2937;
+  --a-wf: #D9DBE2; --a-wf-2: #EDEEF2;
+  --a-zap: #128C4B;
+  /* Acentos por profissional (a paleta fixa de coresProfissional.ts) */
+  --ac-rose: #F43F5E; --ac-rose-bg: #FFF1F2; --ac-rose-tx: #BE123C;
+  --ac-sky: #0EA5E9; --ac-sky-bg: #F0F9FF; --ac-sky-tx: #0369A1;
+  --ac-emerald: #10B981; --ac-emerald-bg: #ECFDF5; --ac-emerald-tx: #047857;
+
+  /* Cor do estabelecimento (sobrescrita pelo JS) */
+  --p-50:#F4F4FE; --p-100:#E8E8FD; --p-200:#D4D5FB; --p-300:#B6B8F8; --p-400:#8C8FF4;
+  --p-500:#6366F1; --p-600:#4F46E5; --p-700:#3F3AB8; --p-800:#302D8A; --p-900:#23215F; --p-950:#191842;
+  --sobre: #FFFFFF;
+
+  /* Forma do estabelecimento (rf) e a forma usada no painel (r) */
+  --rf-sm: 10px; --rf-md: 14px; --rf-lg: 20px; --rf-botao: 14px;
+
+  /* Movimento (os tokens da core/0047) */
+  --vel: 1;
+  --dur-instante: calc(var(--vel) * 100ms);
+  --dur-rapido:   calc(var(--vel) * 160ms);
+  --dur-base:     calc(var(--vel) * 240ms);
+  --dur-lento:    calc(var(--vel) * 360ms);
+  --dur-rola:     calc(var(--vel) * 420ms);
+  --ease-saida:   cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-entrada: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-mola:    cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dist: 24px; --dist-y: 8px; --press: 0.97;
+
+  --f-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --f-titulo: "Inter Tight", "Inter", system-ui, sans-serif;
+  --f-mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0F1115; --superficie: #171A20; --tinta: #ECEEF3; --tinta-2: #B3B8C4; --tinta-3: #858B99;
+    --linha: #272B34; --destaque: #ECEEF3; --sobre-destaque: #0F1115;
+    --tag-visual-bg: #1C2550; --tag-visual: #AFC0FF;
+    --tag-mov-bg: #12352A; --tag-mov: #8FE0BA;
+    --tag-spec-bg: #3A2A12; --tag-spec: #F5C27D;
+    --rec-bg: #ECEEF3; --rec: #0F1115;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0F1115; --superficie: #171A20; --tinta: #ECEEF3; --tinta-2: #B3B8C4; --tinta-3: #858B99;
+  --linha: #272B34; --destaque: #ECEEF3; --sobre-destaque: #0F1115;
+  --tag-visual-bg: #1C2550; --tag-visual: #AFC0FF;
+  --tag-mov-bg: #12352A; --tag-mov: #8FE0BA;
+  --tag-spec-bg: #3A2A12; --tag-spec: #F5C27D;
+  --rec-bg: #ECEEF3; --rec: #0F1115;
+  color-scheme: dark;
+}
+:root[data-forma="reta"]    { --rf-sm: 4px;  --rf-md: 6px;  --rf-lg: 10px; --rf-botao: 6px; }
+:root[data-forma="suave"]   { --rf-sm: 10px; --rf-md: 14px; --rf-lg: 20px; --rf-botao: 14px; }
+:root[data-forma="redonda"] { --rf-sm: 14px; --rf-md: 20px; --rf-lg: 28px; --rf-botao: 999px; }
+:root.reduzido { --dist: 0px; --dist-y: 0px; --press: 1; }
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--tinta); font-family: var(--f-ui); font-size: 15px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--p-500); outline-offset: 2px; }
+code { font-family: var(--f-mono); font-size: .88em; }
+
+/* ---------- Moldura ---------- */
+.controles {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--linha);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.controles-in { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
+.ctl { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ctl-rot { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-3); }
+.amostras { display: flex; gap: 6px; align-items: center; }
+.amostra {
+  width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--superficie); box-shadow: 0 0 0 1px var(--linha);
+  cursor: pointer; padding: 0; transition: transform var(--dur-rapido) var(--ease-mola);
+}
+.amostra[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--tinta); transform: scale(1.08); }
+.cor-livre { width: 30px; height: 30px; border: 0; padding: 0; background: none; cursor: pointer; }
+.segmentado { display: inline-flex; background: var(--superficie); border: 1px solid var(--linha); border-radius: 999px; padding: 3px; }
+.segmentado button {
+  border: 0; background: none; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--tinta-2); cursor: pointer;
+  transition: background var(--dur-rapido) var(--ease-saida), color var(--dur-rapido) var(--ease-saida);
+}
+.segmentado button[aria-pressed="true"] { background: var(--destaque); color: var(--sobre-destaque); }
+
+.pagina { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 80px; display: flex; flex-direction: column; gap: 72px; }
+.abertura { display: flex; flex-direction: column; gap: 12px; max-width: 72ch; }
+.olho { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-3); }
+h1 { font-family: var(--f-titulo); font-size: clamp(30px, 5vw, 44px); line-height: 1.05; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-titulo); font-size: 26px; line-height: 1.15; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--f-titulo); font-size: 17px; margin: 0; letter-spacing: -0.005em; }
+.lead { color: var(--tinta-2); font-size: 17px; margin: 0; }
+.secao { display: flex; flex-direction: column; gap: 24px; }
+.secao-cab { display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+.secao-cab p { margin: 0; color: var(--tinta-2); }
+.legenda { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: .03em; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.tag.visual { background: var(--tag-visual-bg); color: var(--tag-visual); }
+.tag.mov { background: var(--tag-mov-bg); color: var(--tag-mov); }
+.tag.spec { background: var(--tag-spec-bg); color: var(--tag-spec); }
+.tag.rec { background: var(--rec-bg); color: var(--rec); }
+.dica { font-size: 13px; color: var(--tinta-3); margin: 0; }
+
+/* ---------- Protótipo: moldura ---------- */
+.proto { display: grid; grid-template-columns: minmax(0, 390px) minmax(0, 1fr); gap: 40px; align-items: start; }
+.proto.largo { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 860px) { .proto { grid-template-columns: minmax(0, 1fr); justify-items: center; } .notas { width: 100%; } }
+.fone {
+  width: min(375px, 100%); height: 780px; border-radius: 46px; padding: 10px; background: #0B0C10;
+  box-shadow: 0 30px 60px -20px rgba(10, 12, 20, .35), 0 0 0 1px rgba(255,255,255,.06) inset;
+}
+.proto.largo .fone { width: 100%; height: 700px; border-radius: 14px; padding: 0; background: #0B0C10; overflow: hidden; display: flex; flex-direction: column; }
+.janela-barra { display: none; height: 30px; flex: none; align-items: center; gap: 6px; padding: 0 12px; background: #1B1D24; }
+.janela-barra i { width: 10px; height: 10px; border-radius: 50%; background: #3A3D47; display: block; }
+.janela-barra span { margin-left: 12px; font-size: 11px; color: #8D92A0; font-family: var(--f-mono); }
+.proto.largo .janela-barra { display: flex; }
+.proto.largo .notas { position: static; }
+
+/* ---------- O app (painel) ---------- */
+.app {
+  --r-sm: var(--rf-sm); --r-md: var(--rf-md); --r-lg: var(--rf-lg); --r-botao: var(--rf-botao);
+  position: relative; height: 100%; border-radius: 36px; overflow: hidden; background: var(--a-bg); color: var(--a-tinta);
+  display: flex; flex-direction: column; font-family: var(--f-ui); font-size: 15px; line-height: 1.45; flex: 1; min-height: 0;
+}
+.app.forma-fixa { --r-sm: 10px; --r-md: 14px; --r-lg: 20px; --r-botao: 12px; }
+.proto.largo .app { border-radius: 0; }
+.app-status { height: 40px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font-size: 13px; font-weight: 600; background: var(--a-sup); }
+.proto.largo .app-status { display: none; }
+
+.cab { flex: none; display: flex; align-items: center; gap: 10px; padding: 6px 12px 10px 16px; background: var(--a-sup); border-bottom: 1px solid var(--a-linha); }
+.proto.largo .cab { padding: 10px 20px; }
+.cab-logo { width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--p-500); color: var(--sobre); display: grid; place-items: center; font-family: var(--f-titulo); font-weight: 700; font-size: 13px; flex: none; transition: background var(--dur-lento) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida); }
+.cab-txt { min-width: 0; flex: 1; line-height: 1.15; }
+.cab-txt small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--a-tinta-3); }
+.cab-txt b { display: block; font-family: var(--f-titulo); font-size: 16px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab-acoes { display: flex; align-items: center; gap: 2px; }
+.icone-btn { height: 38px; min-width: 38px; border-radius: 999px; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--a-tinta-2); cursor: pointer; padding: 0 8px; font-size: 14px; font-weight: 500; transition: background var(--dur-rapido) var(--ease-saida), color var(--dur-rapido) var(--ease-saida); }
+.icone-btn:hover { background: var(--a-linha-2); color: var(--a-tinta); }
+.icone-btn .rot { display: none; }
+.proto.largo .icone-btn .rot { display: inline; }
+.selo-teste { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--p-50); color: var(--p-700); white-space: nowrap; }
+
+.abas-topo { display: none; position: relative; flex: none; gap: 2px; padding: 0 12px; background: var(--a-sup); border-bottom: 1px solid var(--a-linha); overflow-x: auto; scrollbar-width: none; }
+.proto.largo .abas-topo { display: flex; }
+.aba-topo { border: 0; background: none; display: inline-flex; align-items: center; gap: 6px; padding: 11px 10px; font-size: 13.5px; font-weight: 500; color: var(--a-tinta-2); cursor: pointer; white-space: nowrap; transition: color var(--dur-rapido) var(--ease-saida); }
+.aba-topo:hover { color: var(--a-tinta); }
+.aba-topo[aria-current="page"] { color: var(--p-700); }
+.abas-topo .sublinha { position: absolute; bottom: 0; left: 0; height: 2px; border-radius: 2px; background: var(--p-500); transition: transform var(--dur-base) var(--ease-saida), width var(--dur-base) var(--ease-saida); }
+
+.palco { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px 16px 110px; scrollbar-width: thin; position: relative; }
+.proto.largo .palco { padding: 24px 24px 40px; }
+.palco-in { max-width: 768px; margin: 0 auto; }
+.tela { display: flex; flex-direction: column; gap: 14px; }
+.tela.troca { animation: tela-entra var(--dur-base) var(--ease-saida) both; }
+@keyframes tela-entra { from { opacity: 0; transform: translateY(calc(var(--dist-y) * .6)); } }
+
+.tit-linha { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.tit-linha > div { min-width: 0; }
+.tit-linha > .btn { flex: none; }
+.tit { font-family: var(--f-titulo); font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; margin: 0; }
+.sub { font-size: 14px; color: var(--a-tinta-2); margin: 4px 0 0; }
+.btn {
+  position: relative; overflow: hidden; height: 40px; padding: 0 16px; border-radius: var(--r-botao); border: 1px solid transparent;
+  font-weight: 600; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+  transition: transform var(--dur-instante) var(--ease-saida), background var(--dur-rapido) var(--ease-saida), border-color var(--dur-rapido) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida), opacity var(--dur-rapido) var(--ease-saida);
+}
+.btn.p { background: var(--p-500); color: var(--sobre); }
+.btn.p:hover { background: var(--p-600); }
+.btn.o { background: var(--a-sup); border-color: var(--a-linha); color: var(--a-tinta); }
+.btn.o:hover { border-color: var(--a-tinta-3); }
+.btn.g { background: none; color: var(--p-700); padding: 0 10px; }
+.btn.g:hover { background: var(--p-50); }
+.btn.perigo { background: var(--a-sup); border-color: #F5C2BD; color: var(--a-erro); }
+.btn.perigo:hover { background: var(--a-erro-bg); }
+.btn.perigo-cheio { background: var(--a-erro-forte); color: #fff; }
+.btn.pq { height: 34px; padding: 0 12px; font-size: 13px; }
+.btn.zap { border-color: #BFE6CF; color: var(--a-zap); background: var(--a-sup); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn .prog { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: currentColor; opacity: .5; }
+.btn.carregando .prog { animation: prog-lenta calc(var(--vel) * 1100ms) cubic-bezier(.1, .7, .3, 1) forwards; }
+@keyframes prog-lenta { to { width: 72%; } }
+.toca:active { transform: scale(var(--press)); }
+.acoes { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.link { border: 0; background: none; padding: 6px 2px; color: var(--p-700); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.link:hover { text-decoration: underline; }
+
+/* Campos */
+.rotulo { font-size: 12px; font-weight: 600; color: var(--a-tinta-2); margin-bottom: 6px; display: block; }
+.entrada {
+  width: 100%; height: 44px; border-radius: var(--r-sm); border: 1px solid var(--a-linha); background: var(--a-sup); padding: 0 14px; font-size: 14.5px; color: var(--a-tinta);
+  transition: border-color var(--dur-rapido) var(--ease-saida), box-shadow var(--dur-rapido) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida);
+}
+.entrada:focus { outline: none; border-color: var(--p-500); box-shadow: 0 0 0 4px var(--p-100); }
+.entrada.combo { display: flex; align-items: center; justify-content: space-between; text-align: left; cursor: pointer; font-weight: 500; }
+.busca { position: relative; }
+.busca svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--a-tinta-3); pointer-events: none; }
+.busca .entrada { padding-left: 40px; }
+textarea.entrada { height: 72px; padding: 10px 14px; resize: none; }
+
+/* Dias (SeletorDia no visual novo, #226) */
+.dia-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.dia-cab p { margin: 0; font-weight: 600; font-size: 15px; text-transform: lowercase; }
+.dia-cab p::first-letter { text-transform: uppercase; }
+.dias { display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 4px 16px 6px; scrollbar-width: none; scroll-behavior: smooth; }
+.proto.largo .dias { margin: 0; padding-inline: 0; }
+.dias::-webkit-scrollbar { display: none; }
+.dia {
+  flex: none; width: 50px; height: 64px; border-radius: var(--r-md); border: 1px solid var(--a-linha); background: var(--a-sup);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; cursor: pointer; position: relative; padding: 0;
+  transition: background var(--dur-rapido) var(--ease-saida), color var(--dur-rapido) var(--ease-saida), border-color var(--dur-rapido) var(--ease-saida), transform var(--dur-instante) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida);
+}
+.dia small { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--a-tinta-3); font-weight: 600; }
+.dia b { font-size: 18px; font-variant-numeric: tabular-nums; font-family: var(--f-titulo); }
+.dia .pt { width: 5px; height: 5px; border-radius: 50%; background: var(--p-500); }
+.dia .pt.vazio { background: transparent; }
+.dia.hoje { border-color: var(--p-300); }
+.dia.hoje small { color: var(--p-700); }
+.dia[aria-pressed="true"] { background: var(--a-tinta); color: #fff; border-color: var(--a-tinta); }
+.dia[aria-pressed="true"] small { color: rgba(255,255,255,.7); }
+.dia[aria-pressed="true"] .pt { background: #fff; }
+.dia.fechado b { color: var(--a-tinta-3); }
+.mes { flex: none; align-self: stretch; display: flex; align-items: center; padding: 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--a-tinta-3); writing-mode: vertical-rl; transform: rotate(180deg); }
+
+/* Timeline */
+.agenda { background: var(--a-sup); border: 1px solid var(--a-linha); border-radius: var(--r-lg); padding: 8px 8px 10px 0; overflow: hidden; transition: border-radius var(--dur-base) var(--ease-saida); }
+.ag-in { display: flex; }
+.regua { width: 40px; flex: none; position: relative; }
+.regua span { position: absolute; right: 6px; transform: translateY(-50%); font-size: 10.5px; color: var(--a-tinta-3); font-variant-numeric: tabular-nums; }
+.colunas-rola { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.colunas { display: flex; gap: 6px; min-width: 100%; position: relative; }
+.colunas.entra { animation: dia-entra var(--dur-base) var(--ease-saida) both; }
+@keyframes dia-entra { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * var(--dist))); } }
+.col { flex: 1; min-width: 124px; display: flex; flex-direction: column; }
+.col-cab { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 4px; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.col-cab i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.trilho { position: relative; }
+.hora-linha { position: absolute; left: 0; right: 0; border-top: 1px solid var(--a-linha-2); }
+.expediente { position: absolute; left: 0; right: 0; background: color-mix(in srgb, var(--p-50) 80%, transparent); }
+.bloco {
+  position: absolute; left: 2px; right: 2px; overflow: hidden; text-align: left; cursor: pointer; padding: 5px 8px 5px 10px;
+  border: 0; border-radius: calc(var(--r-sm) - 2px); background: var(--b-bg); color: var(--a-tinta);
+  box-shadow: inset 3px 0 0 var(--b-cor), 0 0 0 1px color-mix(in srgb, var(--b-cor) 18%, transparent);
+  transition: transform var(--dur-instante) var(--ease-saida), box-shadow var(--dur-rapido) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida);
+}
+.bloco:hover { box-shadow: inset 3px 0 0 var(--b-cor), 0 0 0 2px color-mix(in srgb, var(--b-cor) 45%, transparent); }
+.bloco b { display: flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; line-height: 1.25; white-space: nowrap; }
+.bloco b span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.bloco small { display: block; font-size: 11px; color: var(--a-tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.bloco.falta { opacity: .55; }
+.bloco.passou { filter: saturate(.55); }
+.selo { flex: none; font-size: 10px; font-weight: 700; line-height: 15px; padding: 0 5px; border-radius: 4px; }
+.selo.pago { background: var(--p-100); color: var(--p-700); }
+.selo.falta { background: #E5E7EB; color: #374151; }
+.selo.contest { background: var(--a-aviso-bg); color: var(--a-aviso); }
+.agora { position: absolute; left: -6px; right: 0; height: 0; border-top: 2px solid var(--a-erro-forte); z-index: 2; pointer-events: none; }
+.agora::before { content: ""; position: absolute; left: 0; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: var(--a-erro-forte); }
+.regua .agora-rot { color: var(--a-erro-forte); font-weight: 700; background: var(--a-sup); z-index: 3; }
+.vazio-msg { position: absolute; inset: 30px 0 0; display: grid; place-items: center; font-size: 13px; color: var(--a-tinta-3); pointer-events: none; }
+
+/* Cartões e listas */
+.cartao { background: var(--a-sup); border: 1px solid var(--a-linha); border-radius: var(--r-lg); padding: 14px; transition: border-radius var(--dur-base) var(--ease-saida); }
+.lista { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.linha-cli {
+  width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; background: var(--a-sup); border: 1px solid var(--a-linha);
+  border-radius: var(--r-lg); padding: 12px 12px 12px 14px;
+  transition: transform var(--dur-instante) var(--ease-saida), border-color var(--dur-rapido) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida);
+}
+.linha-cli:hover { border-color: var(--p-300); }
+.av { width: 42px; height: 42px; border-radius: 50%; background: var(--p-100); color: var(--p-700); flex: none; display: grid; place-items: center; font-weight: 700; font-size: 14px; transition: background var(--dur-lento) var(--ease-saida), color var(--dur-lento) var(--ease-saida); }
+.lc-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lc-nome { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-meta { font-size: 12.5px; color: var(--a-tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lc-pilulas { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.pilula { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: var(--a-linha-2); color: var(--a-tinta-2); font-variant-numeric: tabular-nums; }
+.pilula.prox { background: var(--p-50); color: var(--p-700); }
+.chev { color: var(--a-tinta-3); flex: none; }
+
+.esq { background: var(--a-wf-2); border-radius: var(--r-lg); position: relative; overflow: hidden; }
+.esq::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); transform: translateX(-100%); animation: brilho calc(var(--vel) * 1200ms) ease-in-out infinite; }
+:root.reduzido .esq::after { display: none; }
+@keyframes brilho { to { transform: translateX(100%); } }
+.cascata > * { animation: sobe calc(var(--vel) * 300ms) var(--ease-saida) both; animation-delay: calc(min(var(--i, 0), 6) * var(--vel) * 40ms); }
+@keyframes sobe { from { opacity: 0; transform: translateY(var(--dist-y)); } }
+
+/* Barra inferior */
+.nav {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr);
+  background: color-mix(in srgb, var(--a-sup) 94%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-top: 1px solid var(--a-linha); padding: 6px 6px 22px;
+}
+.proto.largo .nav { display: none; }
+.nav-pilula { position: absolute; top: 8px; left: 6px; height: 30px; border-radius: 999px; background: var(--p-100); transition: transform var(--dur-base) var(--ease-saida), width var(--dur-base) var(--ease-saida), background var(--dur-lento) var(--ease-saida); }
+.nav-item { position: relative; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0 2px; cursor: pointer; color: var(--a-tinta-3); font-size: 10.5px; font-weight: 600; transition: color var(--dur-rapido) var(--ease-saida); }
+.nav-item .ic { height: 30px; display: grid; place-items: center; }
+.nav-item[aria-current="page"] { color: var(--p-700); }
+.nav-item:active .ic { transform: scale(.92); }
+
+/* Barra de salvar (Personalização, celular) */
+.barra-salvar {
+  position: absolute; left: 10px; right: 10px; bottom: 80px; z-index: 6; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 14px;
+  background: var(--a-tinta); color: #fff; border-radius: 16px; box-shadow: 0 12px 30px -10px rgba(10,12,20,.45);
+  transform: translateY(160%); opacity: 0; transition: transform var(--dur-lento) var(--ease-saida), opacity var(--dur-base) var(--ease-saida); pointer-events: none;
+}
+.barra-salvar.visivel { transform: none; opacity: 1; pointer-events: auto; }
+.barra-salvar span { flex: 1; font-size: 13.5px; font-weight: 500; }
+.barra-salvar span::before { content: "●"; color: #FBBF24; margin-right: 6px; }
+.proto.largo .barra-salvar { display: none; }
+
+/* Toast */
+.toasts { position: absolute; left: 12px; right: 12px; bottom: 84px; z-index: 40; display: flex; flex-direction: column; gap: 8px; align-items: stretch; pointer-events: none; }
+.proto.largo .toasts { left: auto; right: 20px; bottom: 20px; width: 320px; }
+.toast {
+  pointer-events: auto; cursor: pointer; position: relative; overflow: hidden; display: flex; gap: 10px; align-items: center;
+  padding: 12px 14px; border-radius: 14px; color: #fff; font-size: 14px; font-weight: 500; box-shadow: 0 14px 30px -12px rgba(10,12,20,.5);
+  animation: toast-entra var(--dur-lento) var(--ease-saida) both;
+}
+.toast.sucesso { background: #15803D; } .toast.erro { background: var(--a-erro-forte); } .toast.info { background: var(--a-info-forte); }
+.toast.sai { animation: toast-sai var(--dur-rapido) var(--ease-entrada) both; }
+.toast .tempo { position: absolute; left: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.45); width: 100%; transform-origin: left; animation: tempo calc(3800ms) linear forwards; }
+@keyframes toast-entra { from { opacity: 0; transform: translateY(calc(var(--dist-y) * 2)) scale(.98); } }
+@keyframes toast-sai { to { opacity: 0; transform: translateY(var(--dist-y)); } }
+@keyframes tempo { to { transform: scaleX(0); } }
+
+/* Folha (BottomSheet) e diálogo */
+.veu { position: absolute; inset: 0; z-index: 20; background: rgba(10, 12, 18, .4); opacity: 0; pointer-events: none; transition: opacity var(--dur-lento) var(--ease-saida); }
+.veu.aberto { opacity: 1; pointer-events: auto; }
+.folha {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 88%; margin: 0 auto; max-width: 448px; display: flex; flex-direction: column;
+  background: var(--a-sup); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 40px -10px rgba(10,12,20,.25);
+  transform: translateY(105%); transition: transform var(--dur-lento) var(--ease-saida); touch-action: none;
+}
+.folha.aberta { transform: translateY(var(--arrasto, 0px)); }
+.folha.arrastando { transition: none; }
+:root.reduzido .folha { transform: none; opacity: 0; pointer-events: none; transition: opacity var(--dur-base) linear; }
+:root.reduzido .folha.aberta { opacity: 1; pointer-events: auto; }
+.folha-alca { display: flex; justify-content: center; padding: 10px 0 4px; cursor: grab; }
+.folha-alca i { width: 38px; height: 5px; border-radius: 5px; background: var(--a-linha); display: block; }
+.folha-cab { padding: 2px 18px 12px; display: flex; align-items: flex-start; gap: 10px; }
+.folha-cab h3 { font-size: 19px; letter-spacing: -0.015em; }
+.folha-cab p { margin: 2px 0 0; font-size: 13px; color: var(--a-tinta-2); }
+.folha-corpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 18px 18px; display: flex; flex-direction: column; gap: 12px; }
+.folha-rodape { flex: none; border-top: 1px solid var(--a-linha); padding: 12px 18px 26px; }
+.proto.largo .folha-rodape { padding-bottom: 14px; }
+.dialogo-veu { position: absolute; inset: 0; z-index: 30; background: rgba(10, 12, 18, .45); display: grid; place-items: center; padding: 20px; opacity: 0; pointer-events: none; transition: opacity var(--dur-base) var(--ease-saida); }
+.dialogo-veu.aberto { opacity: 1; pointer-events: auto; }
+.dialogo { width: 100%; max-width: 360px; background: var(--a-sup); border-radius: var(--r-lg); padding: 18px; display: flex; flex-direction: column; gap: 10px; transform: scale(.96); transition: transform var(--dur-base) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida); }
+.dialogo-veu.aberto .dialogo { transform: none; }
+.dialogo h3 { font-size: 18px; }
+.dialogo p { margin: 0; font-size: 14px; color: var(--a-tinta-2); }
+
+/* Detalhe da reserva */
+.res-quando { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.res-hora { font-family: var(--f-titulo); font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.chip-est { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+.chip-est.faltou { background: var(--a-aviso-bg); color: var(--a-aviso); }
+.chip-est.cancelada { background: var(--a-linha-2); color: var(--a-tinta-2); }
+.contato { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.contato span { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--a-tinta-2); font-variant-numeric: tabular-nums; min-width: 0; }
+.quadro-nota { background: var(--a-aviso-bg); border-radius: var(--r-md); padding: 10px 12px; font-size: 13.5px; color: #5B3A0A; display: flex; flex-direction: column; gap: 2px; }
+.quadro-nota small { font-size: 11.5px; color: var(--a-aviso); font-weight: 600; }
+.linha-pag { border-radius: var(--r-md); padding: 9px 12px; font-size: 13.5px; font-weight: 600; background: var(--p-50); color: var(--p-700); }
+.linha-pag.aviso { background: var(--a-aviso-bg); color: var(--a-aviso); }
+.item-res { border: 1px solid var(--a-linha); border-radius: var(--r-md); transition: border-radius var(--dur-base) var(--ease-saida); }
+.item-res-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding: 12px; }
+.item-res-cab b { display: block; font-size: 14.5px; font-weight: 600; }
+.item-res-cab small { font-size: 12.5px; color: var(--a-tinta-2); }
+.expande { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--dur-base) var(--ease-saida); }
+.expande.aberto { grid-template-rows: 1fr; }
+.expande > div { overflow: hidden; }
+.picker { border-top: 1px dashed var(--a-linha); margin: 0 12px; padding: 12px 0; display: flex; flex-direction: column; gap: 10px; }
+.picker .dias { margin: 0; padding: 0 0 4px; }
+.picker .dia { width: 44px; height: 56px; }
+.periodo { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--a-tinta-3); }
+.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.slot { height: 38px; border-radius: var(--r-sm); border: 1px solid var(--a-linha); background: var(--a-sup); font-weight: 600; font-size: 13.5px; cursor: pointer; font-variant-numeric: tabular-nums; transition: background var(--dur-rapido) var(--ease-saida), color var(--dur-rapido) var(--ease-saida), border-color var(--dur-rapido) var(--ease-saida); }
+.slot:hover { border-color: var(--p-400); }
+.slot[aria-pressed="true"] { background: var(--p-500); border-color: var(--p-500); color: var(--sobre); animation: pulso var(--dur-base) var(--ease-mola); }
+@keyframes pulso { from { transform: scale(.9); } }
+:root.reduzido .slot[aria-pressed="true"] { animation: none; }
+.de-para { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13.5px; }
+.de-para s { color: var(--a-tinta-3); }
+.de-para b { color: var(--p-700); }
+
+/* Detalhe do cliente */
+.contadores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.contador { background: var(--a-bg); border-radius: var(--r-md); padding: 8px 4px; text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.contador small { font-size: 11px; color: var(--a-tinta-2); }
+.contador b { font-family: var(--f-titulo); font-size: 22px; line-height: 1.15em; }
+.sec-tit { font-size: 13px; font-weight: 700; letter-spacing: .02em; margin: 4px 0 -4px; }
+.nota-item { border-left: 3px solid var(--a-aviso-borda); padding: 2px 0 2px 10px; font-size: 13.5px; }
+.nota-item small { display: block; font-size: 11.5px; color: var(--a-tinta-3); }
+.res-linha { border: 1px solid var(--a-linha); border-radius: var(--r-md); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.res-linha-cab { display: flex; justify-content: space-between; gap: 10px; }
+.res-linha-cab b { font-size: 14px; display: block; }
+.res-linha-cab small { font-size: 12.5px; color: var(--a-tinta-2); display: block; }
+.res-linha-dir { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--a-tinta-2); flex: none; }
+.selo-cli { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; }
+.selo-cli.proxima { background: var(--p-50); color: var(--p-700); }
+.selo-cli.realizada { background: var(--a-ok-bg); color: var(--a-ok); }
+.selo-cli.falta { background: var(--a-aviso-bg); color: var(--a-aviso); }
+.selo-cli.cancelada { background: var(--a-linha-2); color: var(--a-tinta-2); }
+
+/* Rolante */
+.rola { display: inline-flex; align-items: flex-start; line-height: 1.15em; font-variant-numeric: tabular-nums; }
+.rola > span { display: block; height: 1.15em; line-height: 1.15em; }
+.dig { overflow: hidden; }
+.pilha { display: flex; flex-direction: column; transition: transform var(--dur-rola) var(--ease-saida); }
+.pilha span { height: 1.15em; }
+
+/* Personalização */
+.perso { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.proto.largo .perso { grid-template-columns: minmax(0, 1fr) 280px; align-items: start; }
+.proto.largo .perso .previa-wrap { order: 2; position: sticky; top: 0; }
+.badge-pend { flex: none; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--a-aviso-bg); color: var(--a-aviso); white-space: nowrap; animation: badge var(--dur-base) var(--ease-mola) both; }
+@keyframes badge { from { transform: scale(.6); opacity: 0; } }
+:root.reduzido .badge-pend { animation: none; }
+.form-cartao { display: flex; flex-direction: column; gap: 18px; transition: box-shadow var(--dur-base) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida); }
+.form-cartao.sujo { box-shadow: 0 0 0 2px var(--a-aviso-borda); }
+.campo-cab { display: flex; align-items: center; gap: 6px; }
+.campo-cab .rotulo { margin: 0; }
+.campo-ajuda { font-size: 12.5px; color: var(--a-tinta-2); margin: 4px 0 8px; }
+.opcoes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.opcoes.tres { grid-template-columns: repeat(3, 1fr); }
+.opcao { border: 1px solid var(--a-linha); background: var(--a-sup); border-radius: var(--r-md); padding: 6px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--a-tinta-2); text-align: center; transition: border-color var(--dur-rapido) var(--ease-saida), box-shadow var(--dur-rapido) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida); }
+.opcao[aria-pressed="true"] { border-color: var(--p-500); box-shadow: 0 0 0 3px var(--p-100); color: var(--p-700); }
+.opcao .mini { height: 44px; border-radius: calc(var(--r-md) - 5px); border: 1px solid var(--a-linha-2); }
+.opcao .canto { height: 30px; margin: 4px 10px 0; border: 2px solid currentColor; border-bottom: 0; border-right: 0; }
+.cor-linha { display: flex; gap: 10px; align-items: center; }
+.cor-linha input[type="color"] { width: 52px; height: 44px; border-radius: var(--r-sm); border: 1px solid var(--a-linha); background: var(--a-sup); padding: 4px; cursor: pointer; flex: none; }
+.logo-linha { display: flex; align-items: center; gap: 12px; }
+.logo-vazio { width: 52px; height: 52px; border-radius: var(--r-md); border: 1.5px dashed var(--a-wf); display: grid; place-items: center; font-size: 10px; color: var(--a-tinta-3); flex: none; }
+.previa-wrap { display: flex; flex-direction: column; gap: 6px; }
+.previa { border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--a-linha); height: 230px; position: relative; }
+.proto.largo .previa { height: 420px; }
+
+/* Agendar em miniatura (prévia e fundos) */
+.mini-ag { position: absolute; inset: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 11px; transition: background-color var(--dur-base) var(--ease-saida); }
+.mini-ag .m-cab { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: var(--rf-lg); padding: 8px; box-shadow: 0 1px 2px rgba(10,12,20,.06); transition: border-radius var(--dur-base) var(--ease-saida); }
+.mini-ag .m-logo { width: 30px; height: 30px; border-radius: var(--rf-md); background: var(--m-500); color: var(--m-sobre); display: grid; place-items: center; font-weight: 700; font-family: var(--f-titulo); flex: none; transition: background var(--dur-base) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida); }
+.mini-ag .m-olho { font-size: 8.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--m-600); }
+.mini-ag .m-nome { font-family: var(--f-titulo); font-weight: 700; font-size: 13px; color: #15171E; }
+.mini-ag .m-prog { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.mini-ag .m-prog i { height: 3px; border-radius: 3px; background: rgba(21,23,30,.12); }
+.mini-ag .m-prog i:first-child { background: var(--m-500); }
+.mini-ag .m-tit { font-family: var(--f-titulo); font-weight: 700; font-size: 15px; color: #15171E; margin-top: 2px; }
+.mini-ag .m-card { background: #fff; border: 1px solid #E6E7EC; border-radius: var(--rf-lg); padding: 8px 10px; display: flex; justify-content: space-between; align-items: center; color: #15171E; transition: border-radius var(--dur-base) var(--ease-saida); }
+.mini-ag .m-card b { font-size: 11.5px; } .mini-ag .m-card small { display: block; color: #5B606D; font-size: 10px; }
+.mini-ag .m-card span { font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini-ag .m-btn { margin-top: auto; height: 30px; border-radius: var(--rf-botao); background: var(--m-500); color: var(--m-sobre); display: grid; place-items: center; font-weight: 600; transition: background var(--dur-base) var(--ease-saida), border-radius var(--dur-base) var(--ease-saida); }
+.mini-ag.capa .m-cab { background: transparent; box-shadow: none; padding: 4px 0; }
+.mini-ag.capa .m-logo { background: #fff; color: var(--m-600); }
+.mini-ag.capa .m-olho { color: color-mix(in srgb, var(--m-sobre) 75%, transparent); }
+.mini-ag.capa .m-nome, .mini-ag.capa .m-tit { color: var(--m-sobre); }
+.mini-ag.capa .m-prog i { background: color-mix(in srgb, var(--m-sobre) 30%, transparent); }
+.mini-ag.capa .m-prog i:first-child { background: var(--m-sobre); }
+
+/* Notas */
+.notas { display: flex; flex-direction: column; gap: 18px; position: sticky; top: 90px; min-width: 0; }
+.notas-cab { display: flex; flex-direction: column; gap: 6px; }
+.notas-passo { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tinta-3); }
+.nota-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.nota-lista li { display: flex; gap: 12px; align-items: flex-start; background: var(--superficie); border: 1px solid var(--linha); border-radius: 12px; padding: 12px 14px; }
+.nota-lista li .tag { margin-top: 2px; }
+.nota-lista li span:last-child { min-width: 0; color: var(--tinta-2); }
+.atalhos { display: flex; flex-wrap: wrap; gap: 6px; }
+.atalho { border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta-2); border-radius: 999px; padding: 4px 11px; font-size: 13px; cursor: pointer; }
+.atalho:hover { color: var(--tinta); border-color: var(--tinta-3); }
+
+/* ---------- Fundos ---------- */
+.fundos-hoje { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.fundos-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 20px; }
+.fundo-card { background: var(--superficie); border: 1px solid var(--linha); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fundo-card.recomendado { box-shadow: 0 0 0 2px var(--tinta); }
+.fundo-tela { position: relative; aspect-ratio: 9 / 15; max-width: 100%; border-radius: 16px; overflow: hidden; border: 1px solid var(--linha); }
+.fundo-card.pq .fundo-tela { aspect-ratio: 9 / 12; border-radius: 12px; }
+.fundo-card.pq { padding: 10px; gap: 8px; border-radius: 14px; }
+.fundo-nome { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fundo-card p { margin: 0; font-size: 13.5px; color: var(--tinta-2); }
+.fundo-card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 12.5px; }
+.fundo-card dt { color: var(--tinta-3); }
+.fundo-card dd { margin: 0; color: var(--tinta-2); }
+
+/* ---------- Wireframes ---------- */
+.wf-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 32px 22px; }
+.wf { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.wf-fone { aspect-ratio: 9 / 17.5; max-width: 100%; border-radius: 26px; border: 1.5px solid var(--linha); background: var(--superficie); padding: 14px 12px; display: flex; flex-direction: column; gap: 7px; position: relative; overflow: hidden; }
+.wf-b { background: var(--linha); border-radius: 5px; flex: none; position: relative; }
+.wf-b.claro { background: color-mix(in srgb, var(--linha) 50%, var(--superficie)); }
+.wf-b.forte { background: var(--tinta-3); }
+.wf-b.borda { background: transparent; border: 1.5px solid var(--linha); }
+.wf-b.tracejado { background: transparent; border: 1.5px dashed var(--tinta-3); }
+.wf-row { display: flex; gap: 6px; align-items: center; flex: none; }
+.wf-mk { position: absolute; right: -4px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; border-radius: 50%; background: var(--destaque); color: var(--sobre-destaque); font-size: 11px; font-weight: 700; display: grid; place-items: center; z-index: 1; }
+.wf-rodape { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px 14px; border-top: 1.5px solid var(--linha); display: flex; gap: 8px; align-items: center; justify-content: space-around; background: var(--superficie); }
+.wf-folha { position: absolute; left: 0; right: 0; bottom: 0; top: 34%; border-top: 1.5px solid var(--tinta-3); border-radius: 18px 18px 0 0; background: var(--superficie); padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+.wf-veu { position: absolute; inset: 0; background: color-mix(in srgb, var(--tinta) 10%, transparent); }
+.wf-nome { display: flex; align-items: baseline; gap: 8px; }
+.wf-nome small { color: var(--tinta-3); font-variant-numeric: tabular-nums; font-weight: 600; }
+.wf-notas { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; color: var(--tinta-2); }
+.wf-notas li { display: flex; gap: 8px; align-items: flex-start; }
+.wf-notas .n { flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--destaque); color: var(--sobre-destaque); font-size: 11px; font-weight: 700; display: grid; place-items: center; margin-top: 1px; }
+.wf-notas .tag { margin-right: 4px; }
+
+/* ---------- Catálogo de movimento ---------- */
+.mov-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.mov { background: var(--superficie); border: 1px solid var(--linha); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mov-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.repetir { border: 1px solid var(--linha); background: var(--bg); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--tinta-2); }
+.repetir:hover { color: var(--tinta); }
+.mov-palco { height: 140px; border-radius: 12px; background: var(--a-bg); color: var(--a-tinta); display: grid; place-items: center; overflow: hidden; position: relative; padding: 12px; }
+.mov-meta { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 12.5px; margin: 0; }
+.mov-meta dt { color: var(--tinta-3); }
+.mov-meta dd { margin: 0; color: var(--tinta-2); font-family: var(--f-mono); font-size: 12px; overflow-wrap: anywhere; }
+.mov p { margin: 0; font-size: 13.5px; color: var(--tinta-2); }
+
+/* ---------- Tokens e decisões ---------- */
+.tok-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.tok { background: var(--superficie); border: 1px solid var(--linha); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.tok p { margin: 0; font-size: 13.5px; color: var(--tinta-2); }
+.rampa { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); border-radius: 10px; overflow: hidden; }
+.rampa div { aspect-ratio: 1 / 1.6; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; font-size: 10px; font-weight: 600; }
+.escala { display: flex; flex-direction: column; gap: 6px; }
+.escala div { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.escala small { width: 104px; flex: none; color: var(--tinta-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tabela-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--linha); vertical-align: top; }
+th { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--tinta-3); }
+td code { white-space: nowrap; }
+.decisoes { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 14px; color: var(--tinta-2); max-width: 80ch; }
+.decisoes b { color: var(--tinta); }
+.decisoes .rec-txt { display: block; margin-top: 4px; font-size: 14px; }
+.decisoes .rec-txt::before { content: "Recomendação: "; font-weight: 700; color: var(--tinta); }
+.fora { margin: 0; padding-left: 20px; color: var(--tinta-2); display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
+</style>
+
+<header class="controles" aria-label="Controles do laboratório">
+  <div class="controles-in">
+    <div class="ctl">
+      <span class="ctl-rot" id="rot-cor">Cor salva</span>
+      <div class="amostras" role="group" aria-labelledby="rot-cor" id="amostras"></div>
+      <input type="color" id="cor-livre" class="cor-livre" value="#6366F1" aria-label="Escolher outra cor">
+    </div>
+    <div class="ctl">
+      <span class="ctl-rot" id="rot-forma">Forma</span>
+      <div class="segmentado" role="group" aria-labelledby="rot-forma" id="seg-forma">
+        <button type="button" data-v="reta">Reta</button>
+        <button type="button" data-v="suave" aria-pressed="true">Suave</button>
+        <button type="button" data-v="redonda">Redonda</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="ctl-rot" id="rot-fp">Forma no painel</span>
+      <div class="segmentado" role="group" aria-labelledby="rot-fp" id="seg-fp">
+        <button type="button" data-v="fixa" aria-pressed="true">Fixa</button>
+        <button type="button" data-v="segue">Segue a loja</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="ctl-rot" id="rot-tela">Tela</span>
+      <div class="segmentado" role="group" aria-labelledby="rot-tela" id="seg-tela">
+        <button type="button" data-v="celular" aria-pressed="true">Celular</button>
+        <button type="button" data-v="computador">Computador</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <span class="ctl-rot" id="rot-mov">Movimento</span>
+      <div class="segmentado" role="group" aria-labelledby="rot-mov" id="seg-mov">
+        <button type="button" data-v="normal" aria-pressed="true">Normal</button>
+        <button type="button" data-v="lento">Câmera lenta</button>
+        <button type="button" data-v="reduzido">Reduzido</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="pagina">
+  <section class="abertura">
+    <span class="olho">Aurea · Repaginação visual · Rodada 2 · #224</span>
+    <h1>Laboratório do Painel</h1>
+    <p class="lead">A rodada 1 deixou os tokens e os componentes prontos em <code>@aurea/ui</code>, mas só o agendar os usa. Este laboratório leva o mesmo visual para o painel do assinante: a agenda, o detalhe da reserva, os clientes, a Personalização e a navegação. Nada aqui é funcionalidade nova. O que muda o comportamento está marcado e só entra se você aprovar.</p>
+    <p class="lead">No topo, a <b>cor salva</b> é a cor do estabelecimento, que já tinge o painel hoje. Teste a <b>forma no painel</b> (decisão 1) e alterne entre <b>celular e computador</b>. Mais abaixo estão as propostas para os fundos da página pública.</p>
+    <div class="legenda">
+      <span class="tag visual">Visual</span>
+      <span class="tag mov">Movimento</span>
+      <span class="tag spec">Muda comportamento · precisa de spec</span>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-proto">
+    <div class="secao-cab">
+      <h2 id="t-proto">Protótipo navegável</h2>
+      <p>Um dia de trabalho num salão de exemplo, o Studio Lume, com três profissionais. Toque num atendimento da agenda, abra um cliente e mude a Personalização. No celular, a Personalização fica no "Mais", como no painel real. As notas mudam conforme a tela.</p>
+    </div>
+    <div class="proto" id="proto">
+      <div class="fone">
+        <div class="janela-barra" aria-hidden="true"><i></i><i></i><i></i><span>painel.aurea.app/agendamento/agenda</span></div>
+        <div class="app forma-fixa" id="app">
+          <div class="app-status" aria-hidden="true"><span>14:20</span><span>●●● ▮</span></div>
+          <header class="cab">
+            <div class="cab-logo" aria-hidden="true">SL</div>
+            <div class="cab-txt"><small>Painel</small><b>Studio Lume</b></div>
+            <div class="cab-acoes">
+              <button type="button" class="icone-btn" data-acao="ajuda" aria-label="Ajuda" title="Como configurar o agendamento"><span data-ic="ajuda"></span><span class="rot">Ajuda</span></button>
+              <button type="button" class="icone-btn" data-acao="conta" aria-label="Conta" title="Conta"><span data-ic="usuario"></span><span class="rot">Ana Lume</span></button>
+              <button type="button" class="icone-btn" data-acao="sair" aria-label="Sair" title="Sair"><span data-ic="sair"></span><span class="rot">Sair</span></button>
+            </div>
+          </header>
+          <nav class="abas-topo" id="abas-topo" aria-label="Navegação do módulo"></nav>
+          <div class="palco" id="palco"><div class="palco-in"><div class="tela" id="tela"></div></div></div>
+          <div class="barra-salvar" id="barra-salvar" aria-hidden="true"><span>Alterações não salvas</span><button type="button" class="btn p pq toca" data-acao="salvar" tabindex="-1">Salvar</button></div>
+          <nav class="nav" id="nav" aria-label="Navegação principal"><span class="nav-pilula" id="nav-pilula" aria-hidden="true"></span></nav>
+          <div class="toasts" id="toasts" aria-live="polite"></div>
+          <div class="veu" id="veu"></div>
+          <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-tit" inert>
+            <div class="folha-alca" id="alca" aria-hidden="true"><i></i></div>
+            <div class="folha-cab"><div style="flex:1;min-width:0"><h3 id="folha-tit"></h3><p id="folha-sub"></p></div></div>
+            <div class="folha-corpo" id="folha-corpo"></div>
+            <div class="folha-rodape" id="folha-rodape"></div>
+          </div>
+          <div class="dialogo-veu" id="dialogo-veu"><div class="dialogo" role="alertdialog" aria-modal="true" aria-labelledby="dlg-tit"><h3 id="dlg-tit"></h3><div id="dlg-corpo"></div><div class="acoes" id="dlg-acoes"></div></div></div>
+        </div>
+      </div>
+      <aside class="notas" aria-live="polite">
+        <div class="notas-cab">
+          <span class="notas-passo" id="notas-passo"></span>
+          <h3 id="notas-tit"></h3>
+        </div>
+        <ul class="nota-lista" id="notas-lista"></ul>
+        <div class="atalhos" id="atalhos"></div>
+        <p class="dica">Dados de exemplo. Nada aqui chama a api. "Agora" é segunda, 16 de novembro, 14:20.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-fundos">
+    <div class="secao-cab">
+      <h2 id="t-fundos">Fundos da página pública</h2>
+      <p>Os fundos da 0047 ficaram discretos demais: manchas e pontos claros que somem atrás dos cartões e parecem um erro de cor, não uma escolha. As propostas abaixo têm presença de verdade e continuam só com CSS, presas no topo, sem animação. Elas mantêm as quatro chaves do contrato (<code>aurea</code>, <code>ondas</code>, <code>grade</code>, <code>bolhas</code>), então trocar o desenho não mexe em dados. Os três de hoje aparecem primeiro para comparar. Todos seguem a cor e a forma escolhidas no topo da página.</p>
+    </div>
+    <h3>Hoje (core/0047)</h3>
+    <div class="fundos-hoje" id="fundos-hoje"></div>
+    <h3>Propostas</h3>
+    <div class="fundos-grade" id="fundos-grade"></div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-wf">
+    <div class="secao-cab">
+      <h2 id="t-wf">Wireframes</h2>
+      <p>A estrutura de cada tela no celular, sem cor, para conferir a hierarquia e o que fica ao alcance do polegar. Os números ligam cada marcação à nota abaixo da tela.</p>
+    </div>
+    <div class="wf-grade" id="wf-grade"></div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-mov">
+    <div class="secao-cab">
+      <h2 id="t-mov">Catálogo de movimento</h2>
+      <p>Os mesmos tokens da rodada 1, aplicados ao painel. A regra continua: um movimento por transição, só CSS e nada que dependa de animação para funcionar. No modo Reduzido, os deslocamentos somem e ficam a opacidade e a cor. O painel é uma ferramenta de trabalho, então os movimentos são mais curtos e mais raros que no agendar.</p>
+    </div>
+    <div class="mov-grade" id="mov-grade"></div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-tok">
+    <div class="secao-cab">
+      <h2 id="t-tok">Tokens</h2>
+      <p>Nenhum token novo no preset. O painel passa a usar os que a <code>core/0047</code> já criou e a carregar as fontes. A tabela diz onde cada um entra.</p>
+    </div>
+    <div class="tok-grade">
+      <div class="tok">
+        <h3>Rampa do estabelecimento</h3>
+        <p>A mesma de 50 a 950 que o <code>TemaPainel</code> já aplica. O painel passa a usar o 50 e o 100 nos fundos de destaque (aba ativa, avatar, selo "Pago") e o 700 no texto ativo.</p>
+        <div class="rampa" id="rampa"></div>
+      </div>
+      <div class="tok">
+        <h3>Escala de tipo do painel</h3>
+        <p>Um passo menor que a do agendar: o painel é lido de perto e tem mais informação por tela. Inter no texto, Inter Tight em títulos, horas e números grandes.</p>
+        <div class="escala">
+          <div><small>10,5 · aba, régua</small><span style="font-size:10.5px;font-weight:600">Clientes · 09h</span></div>
+          <div><small>12,5 · meta</small><span style="font-size:12.5px;color:var(--tinta-2)">10:20–11:30 · Corte + barba</span></div>
+          <div><small>14,5 · corpo</small><span style="font-size:14.5px">Bruno Alves</span></div>
+          <div><small>19 · folha</small><span style="font-size:19px;font-family:var(--f-titulo);font-weight:700">Patrícia Gomes</span></div>
+          <div><small>24 · título</small><span style="font-size:24px;font-family:var(--f-titulo);font-weight:700;letter-spacing:-.02em">Agenda</span></div>
+          <div><small>26 · hora</small><span style="font-size:26px;font-family:var(--f-titulo);font-weight:700;font-variant-numeric:tabular-nums">10:20</span></div>
+        </div>
+      </div>
+      <div class="tok">
+        <h3>Forma no painel</h3>
+        <p>Proposta: o painel fica fixo em Suave, com botões um pouco menos redondos (12 px), qualquer que seja a forma da loja. A cor continua valendo. Use "Forma no painel" no topo para comparar.</p>
+        <div class="tabela-wrap"><table>
+          <thead><tr><th>Onde</th><th>Fixa</th><th>Segue a loja</th></tr></thead>
+          <tbody>
+            <tr><td>Painel logado</td><td><code>10 / 14 / 20</code>, botão <code>12</code></td><td>A forma do estabelecimento</td></tr>
+            <tr><td>Prévia da Personalização</td><td colspan="2">Sempre a forma escolhida no formulário</td></tr>
+            <tr><td>Página pública</td><td colspan="2">Sempre a forma do estabelecimento (0047)</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+    <div class="tok">
+      <h3>Movimento no painel</h3>
+      <div class="tabela-wrap">
+        <table>
+          <thead><tr><th>Token</th><th>Valor</th><th>Onde no painel</th></tr></thead>
+          <tbody>
+            <tr><td><code>duration-instante</code></td><td><code>100ms</code></td><td>Toque em botões, atendimentos e linhas de cliente</td></tr>
+            <tr><td><code>duration-rapida</code></td><td><code>160ms</code></td><td>Cor de aba, borda, seleção de dia, saída do toast</td></tr>
+            <tr><td><code>duration-base</code></td><td><code>240ms</code></td><td>Troca de aba, troca de dia, pílula da aba, reagendar que expande, selo de alterações</td></tr>
+            <tr><td><code>duration-lenta</code></td><td><code>360ms</code></td><td>Folha que sobe, toast que entra, barra de salvar, cor do estabelecimento ao salvar</td></tr>
+            <tr><td><code>duration-rola</code></td><td><code>420ms</code></td><td>Contadores do cliente</td></tr>
+            <tr><td><code>ease-saida</code></td><td><code>cubic-bezier(.22, 1, .36, 1)</code></td><td>Tudo que entra ou responde</td></tr>
+            <tr><td><code>ease-entrada</code></td><td><code>cubic-bezier(.55, 0, 1, .45)</code></td><td>Tudo que sai</td></tr>
+            <tr><td><code>ease-mola</code></td><td><code>cubic-bezier(.34, 1.56, .64, 1)</code></td><td>Só duas: horário escolhido no reagendar e o selo "Alterações não salvas"</td></tr>
+            <tr><td>cascata</td><td><code>40ms</code> por item, até 6</td><td>Lista de clientes e reservas do cliente, depois do esqueleto</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-dec">
+    <div class="secao-cab">
+      <h2 id="t-dec">O que precisa da sua decisão</h2>
+      <p>Cada item tem a minha recomendação. Os marcados como spec mudam o que a tela faz ou mostra e entram na spec só com o seu ok.</p>
+    </div>
+    <ol class="decisoes">
+      <li><b>A forma do estabelecimento no painel logado.</b> A cor já tinge o painel. A forma é a personalidade da página pública; no painel, uma loja "Redonda" deixaria a agenda e as tabelas com botões em pílula e cartões muito arredondados, e uma loja "Reta" deixaria tudo duro.
+        <span class="rec-txt">painel fixo em Suave. A prévia da Personalização continua mostrando a forma escolhida.</span></li>
+      <li><b>Os fundos da página pública.</b> Escolha entre: (A) Capa, (B) Malha com grão, (C) Arcos, ou (D) tirar os fundos e deixar só o Limpo.
+        <span class="rec-txt">trocar os três de hoje por A, B e C, mantendo as chaves do contrato e o Limpo como padrão. A Capa é a que mais muda a cara da página. Se quiser só um, fique com a Capa. Tirar os fundos (D) pede spec, porque a opção some da Personalização e os estabelecimentos que já escolheram um voltam para o Limpo.</span></li>
+      <li><b>Cabeçalho com o logo e o nome do estabelecimento.</b> Hoje o cabeçalho diz "Aurea · Painel" em índigo fixo. A proposta mostra o logo (ou as iniciais) e o nome, que o painel já carrega, e troca Ajuda, Conta e Sair por ícones no celular. É visual: o nome já vem do <code>useEstabelecimento</code>.
+        <span class="rec-txt">sim. O painel parece do estabelecimento, como a página pública.</span></li>
+      <li><b>Linha do "agora" na agenda</b> <span class="tag spec">spec</span>. Uma linha vermelha na hora atual, só no dia de hoje, e os atendimentos que já passaram um pouco apagados. A informação é nova na tela, por isso pede spec.
+        <span class="rec-txt">sim. É o que a pessoa procura ao abrir a agenda no meio do dia.</span></li>
+      <li><b>Barra de salvar fixa no celular</b> <span class="tag spec">spec</span>. Na Personalização, o Salvar fica no fim de um formulário comprido. A barra aparece embaixo quando há alteração, com o mesmo Salvar e o mesmo modal de confirmação. O botão do fim do formulário continua.
+        <span class="rec-txt">sim, só na Personalização nesta rodada. As outras telas de configuração ganham depois, se der certo.</span></li>
+      <li><b>Toast acima da barra de baixo, com barra de tempo.</b> Hoje o toast nasce no canto de baixo e, no celular, cobre a barra de navegação. A proposta põe o toast acima dela, na largura da tela, e mostra o tempo que falta para sumir. O tempo continua 3,8 s e o toque ainda fecha.
+        <span class="rec-txt">sim. É só visual.</span></li>
+      <li><b>O <code>SeletorDia</code> novo (#226) entra nesta rodada.</b> Uma prop opcional, como a <code>agruparPorPeriodo</code>: dia escolhido em tinta escura, ponto na cor da loja para dia com atendimento, hoje com a borda na cor da loja. Vale para a agenda e o reagendar do painel e para o agendar.
+        <span class="rec-txt">sim, e o #226 fecha junto.</span></li>
+      <li><b>Prévia antes do formulário no celular.</b> Hoje a prévia da Personalização fica no fim da página no celular, então quem muda a cor não vê o efeito. A proposta põe uma prévia compacta no topo. No computador ela fica fixa ao lado.
+        <span class="rec-txt">sim. É só a ordem dos blocos.</span></li>
+      <li><b>Escopo da rodada.</b> As telas fora do protótipo (Serviços, Profissionais, Disponibilidade, Configurações, Promoções, Pagamentos, Recebimentos, Assinatura, Conta, login e onboarding) recebem só o que vem de graça: fontes, cabeçalho, abas, toast, cartões e esqueleto no lugar de "Carregando…". Sem redesenho próprio.
+        <span class="rec-txt">assim mesmo. Um redesenho delas seria outra rodada.</span></li>
+    </ol>
+    <h3>Fica de fora</h3>
+    <ul class="fora">
+      <li>Folha de detalhe como painel lateral no computador. A <code>BottomSheet</code> continua centralizada embaixo, como hoje.</li>
+      <li>Trocar o seletor de profissional por chips. Ele continua o <code>Combobox</code> de tela cheia.</li>
+      <li>Rolagem infinita na lista de clientes. Anterior e Próxima continuam.</li>
+      <li>Tema escuro no painel.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const raiz = document.documentElement;
+  const app = $("#app"), proto = $("#proto");
+
+  /* ---------- Ícones (traço de 2 px, no estilo do lucide que o painel usa) ---------- */
+  const P = {
+    agenda: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    clientes: '<rect x="3" y="4" width="18" height="18" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M7 20c.8-2.4 2.7-4 5-4s4.2 1.6 5 4M8 2v2M16 2v2"/>',
+    servicos: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>',
+    profissionais: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+    mais: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+    disponibilidade: '<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5M16 2v4M8 2v4M3 10h5"/><circle cx="16" cy="16" r="6"/><path d="M16 14v2l1 1"/>',
+    personalizacao: '<circle cx="13.5" cy="6.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/><circle cx="8.5" cy="7.5" r="1"/><circle cx="6.5" cy="12.5" r="1"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A5.2 5.2 0 0 0 22 10.2C22 5.6 17.5 2 12 2z"/>',
+    config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    promocoes: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1"/>',
+    recebimentos: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+    assinatura: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+    pagamentos: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M16 8H8M16 12H8M13 16H8"/>',
+    ajuda: '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+    usuario: '<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+    sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    busca: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    chev: '<path d="m9 18 6-6-6-6"/>',
+    baixo: '<path d="m6 9 6 6 6-6"/>',
+    email: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>',
+    telefone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+    zap: '<path d="M3 21l1.6-4.8A9 9 0 1 1 8 19.6z"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>'
+  };
+  const ic = (n, s = 20, extra = "") => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${P[n]}</svg>`;
+  $$("[data-ic]").forEach(e => e.outerHTML = ic(e.dataset.ic, 20));
+
+  /* ---------- Cor ---------- */
+  const PRESETS = [["#6366F1", "Aurea"], ["#0E7C66", "Verde-petróleo"], ["#BE185D", "Framboesa"], ["#C2410C", "Cobre"], ["#CA8A04", "Mostarda"], ["#1F2937", "Grafite"]];
+  const hexRgb = h => { h = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const rgbHex = c => "#" + c.map(v => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("").toUpperCase();
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const lum = c => { const [r, g, b] = c.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contraste = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const BRANCO = [255, 255, 255], TINTA = [14, 15, 24];
+  function rampa(hex) {
+    const b = hexRgb(hex), r = {};
+    [[50, .06], [100, .12], [200, .22], [300, .38], [400, .62]].forEach(([k, t]) => r[k] = mix(BRANCO, b, t));
+    r[500] = b;
+    let t = .1; while (contraste(mix(b, TINTA, t), BRANCO) < 4.5 && t < .8) t += .03;
+    r[600] = mix(b, TINTA, t);
+    [[700, .15], [800, .3], [900, .45], [950, .58]].forEach(([k, d]) => r[k] = mix(b, TINTA, Math.min(.92, t + d)));
+    const sobre = contraste(BRANCO, b) >= contraste(TINTA, b) ? BRANCO : TINTA;
+    const hx = {}; Object.entries(r).forEach(([k, c]) => hx[k] = rgbHex(c));
+    return { r, hx, sobre: rgbHex(sobre) };
+  }
+  const rgba = (hex, a) => { const [r, g, b] = hexRgb(hex); return `rgba(${r},${g},${b},${a})`; };
+  let COR = "#6366F1";
+  function aplicarCor(hex) {
+    COR = hex.toUpperCase();
+    const { hx, sobre } = rampa(COR);
+    Object.entries(hx).forEach(([k, c]) => raiz.style.setProperty(`--p-${k}`, c));
+    raiz.style.setProperty("--sobre", sobre);
+    $$(".amostra").forEach(a => a.setAttribute("aria-pressed", String(a.dataset.cor === COR)));
+    $("#cor-livre").value = COR;
+    $("#rampa").innerHTML = Object.entries(hx).map(([k, c]) => `<div style="background:${c};color:${contraste(hexRgb(c), BRANCO) >= 3 ? "#fff" : "#15171E"}" title="${k} ${c}">${k}</div>`).join("");
+    if (E.perso) { E.perso.salvo.cor = COR; if (!sujo()) E.perso.form.cor = COR; }
+    desenharFundos();
+    if (E.tela === "personalizacao") atualizarPrevia();
+  }
+  $("#amostras").innerHTML = PRESETS.map(([c, n]) => `<button type="button" class="amostra" data-cor="${c}" style="background:${c}" aria-label="${n}" title="${n}"></button>`).join("");
+  $("#amostras").addEventListener("click", e => { const b = e.target.closest(".amostra"); if (b) aplicarCor(b.dataset.cor); });
+  $("#cor-livre").addEventListener("input", e => aplicarCor(e.target.value));
+
+  /* ---------- Controles ---------- */
+  function segmentado(id, fn) {
+    const el = $(id);
+    el.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      fn(b.dataset.v);
+    });
+  }
+  segmentado("#seg-forma", v => { raiz.dataset.forma = v; if (E.perso) { E.perso.salvo.forma = v; if (!sujo()) E.perso.form.forma = v; } if (E.tela === "personalizacao") render(false); });
+  segmentado("#seg-fp", v => app.classList.toggle("forma-fixa", v === "fixa"));
+  segmentado("#seg-tela", v => { proto.classList.toggle("largo", v === "computador"); fecharFolha(true); render(false); posicionarIndicadores(); });
+  let VEL = 1;
+  function definirMov(v) { raiz.classList.toggle("reduzido", v === "reduzido"); VEL = v === "lento" ? 3 : 1; raiz.style.setProperty("--vel", VEL); }
+  segmentado("#seg-mov", definirMov);
+  try { if (matchMedia("(prefers-reduced-motion: reduce)").matches) { definirMov("reduzido"); $$("#seg-mov button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === "reduzido"))); } } catch (e) {}
+  const espera = n => new Promise(r => setTimeout(r, n * VEL));
+  const largo = () => proto.classList.contains("largo");
+
+  /* ---------- Número que rola ---------- */
+  function rolar(el, texto) {
+    const atual = el.dataset.txt || "";
+    const forma = s => s.replace(/[0-9]/g, "0");
+    if (atual.length !== texto.length || forma(atual) !== forma(texto)) {
+      el.innerHTML = [...texto].map(ch => /[0-9]/.test(ch)
+        ? `<span class="dig"><span class="pilha" style="transform:translateY(0)">${[...Array(10).keys()].map(d => `<span>${d}</span>`).join("")}</span></span>`
+        : `<span>${ch}</span>`).join("");
+      el.offsetHeight;
+    }
+    el.dataset.txt = texto; el.setAttribute("aria-label", texto);
+    let i = 0; const pilhas = el.querySelectorAll(".pilha");
+    [...texto].forEach(ch => { if (/[0-9]/.test(ch)) { pilhas[i].style.transform = `translateY(-${Number(ch) * 1.15}em)`; i++; } });
+  }
+
+  /* ---------- Dados de exemplo ---------- */
+  const PROFS = [
+    { id: "r", nome: "Rafael Souza", ac: "rose" },
+    { id: "j", nome: "Júlia Martins", ac: "sky" },
+    { id: "m", nome: "Marcos Lima", ac: "emerald" }
+  ];
+  const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+  const SEMANA_LONGA = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+  const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  const MESES_LONGOS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  const HOJE = new Date(2026, 10, 16), AGORA_MIN = 14 * 60 + 20;
+  const DIAS = []; for (let i = -6; i <= 13; i++) { const d = new Date(HOJE); d.setDate(d.getDate() + i); DIAS.push(d); }
+  const chave = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+  const hm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const reais = c => "R$ " + (c / 100).toFixed(2).replace(".", ",");
+  const iniciais = n => n.split(" ").map(p => p[0]).slice(0, 2).join("");
+  const rotuloLongo = d => `${SEMANA_LONGA[d.getDay()]}, ${d.getDate()} de ${MESES_LONGOS[d.getMonth()]}`;
+  const rotuloCurto = d => `${SEMANA[d.getDay()]}, ${d.getDate()} de ${MESES[d.getMonth()]}`;
+  const diffDias = d => Math.round((d - HOJE) / 864e5);
+
+  const BASE = [
+    ["r", 540, 580, "Carlos Mendes", "Corte masculino", 5500, { pago: 1 }],
+    ["r", 620, 690, "Bruno Alves", "Corte + barba", 8500, { pago: 1, nota: 1 }],
+    ["r", 860, 900, "Diego Rocha", "Barba", 4000, {}],
+    ["r", 960, 1000, "Thiago Nunes", "Corte masculino", 5500, {}],
+    ["j", 580, 620, "Fernanda Lima", "Sobrancelha", 2000, { pago: 1 }],
+    ["j", 780, 850, "Patrícia Gomes", "Corte feminino (Comprimento: longo)", 9000, {}],
+    ["j", 960, 1000, "Ana Souza", "Escova", 6000, { pago: 1, contest: 1 }],
+    ["m", 480, 520, "Lucas Pereira", "Corte masculino", 5500, { falta: 1 }],
+    ["m", 660, 690, "João Victor", "Barba", 4000, {}],
+    ["m", 1020, 1060, "Renato Dias", "Corte masculino", 5500, {}]
+  ];
+  const TEL = { "Carlos Mendes": "11987654321", "Bruno Alves": "11991234567", "Diego Rocha": "11998887766", "Thiago Nunes": "11994443322", "Fernanda Lima": "11993332211", "Patrícia Gomes": "11981112233", "Ana Souza": "11985556677", "Lucas Pereira": "11982223344", "João Victor": "11986665544", "Renato Dias": "11989990011" };
+  const fone = t => `(${t.slice(0, 2)}) ${t.slice(2, 7)}-${t.slice(7)}`;
+  const RES = {};
+  function reservasDoDia(d) {
+    const k = chave(d);
+    if (RES[k]) return RES[k];
+    if (d.getDay() === 0) return RES[k] = [];
+    const off = diffDias(d), n = BASE.length;
+    const lista = BASE.filter((_, i) => off === 0 || (i * 7 + off * 3) % 10 < 7).map((b, i) => {
+      const desloc = off === 0 ? 0 : ((off * 40 + i * 20) % 120) - 40;
+      const nome = off === 0 ? b[3] : BASE[(i + Math.abs(off) * 3) % n][3];
+      const ini = Math.max(480, b[1] + desloc), fim = ini + (b[2] - b[1]);
+      const passou = off < 0 || (off === 0 && fim <= AGORA_MIN);
+      return { id: `${k}-${i}`, prof: b[0], ini, fim, cliente: nome, servico: b[4], valor: b[5], dia: d,
+        pago: !!b[6].pago, contest: off === 0 && !!b[6].contest, falta: (off === 0 && !!b[6].falta) || (off < 0 && i === 3),
+        nota: !!b[6].nota, status: "confirmada", passou, comecou: off < 0 || (off === 0 && ini <= AGORA_MIN) };
+    });
+    return RES[k] = lista;
+  }
+
+  const CLIENTES = [
+    { nome: "Bruno Alves", email: "bruno.alves@email.com", tel: "11991234567", p: 1, r: 9, f: 0, c: 1, an: 2, quando: "Hoje às 10:20" },
+    { nome: "Patrícia Gomes", email: "patricia.g@email.com", tel: "11981112233", p: 2, r: 14, f: 1, c: 0, an: 1, quando: "Hoje às 13:00" },
+    { nome: "Ana Souza", email: "anasouza@email.com", tel: "11985556677", p: 1, r: 4, f: 0, c: 2, an: 0, quando: "Hoje às 16:00" },
+    { nome: "Renato Dias", email: null, tel: "11989990011", p: 1, r: 6, f: 0, c: 0, an: 0, quando: "Hoje às 17:00" },
+    { nome: "Fernanda Lima", email: "fe.lima@email.com", tel: "11993332211", p: 0, r: 11, f: 0, c: 1, an: 1, quando: "Última: hoje às 09:40" },
+    { nome: "Lucas Pereira", email: "lucasp@email.com", tel: "11982223344", p: 0, r: 3, f: 2, c: 1, an: 3, quando: "Última: hoje às 08:00" },
+    { nome: "Mariana Costa", email: "mari.costa@email.com", tel: "11977776655", p: 1, r: 2, f: 0, c: 0, an: 0, quando: "Próxima: qui, 19 de nov às 11:00" },
+    { nome: "Gustavo Ferraz", email: "gferraz@email.com", tel: "11966665544", p: 0, r: 7, f: 0, c: 0, an: 0, quando: "Última: sáb, 7 de nov às 15:40" }
+  ];
+  const NOTAS_CLI = {
+    "Bruno Alves": [["Prefere máquina 2 nas laterais e tesoura em cima.", "Júlia · 3 de nov"], ["Alérgico a pomada com fragrância.", "Rafael · 12 de set"]],
+    "Patrícia Gomes": [["Não gosta de secador muito quente.", "Júlia · 20 de out"]],
+    "Fernanda Lima": [["Sempre pede para marcar com a Júlia.", "Ana · 2 de out"]],
+    "Lucas Pereira": [["Faltou duas vezes sem avisar. Confirmar pelo WhatsApp na véspera.", "Marcos · 9 de nov"]]
+  };
+
+  /* ---------- Estado ---------- */
+  const E = {
+    tela: "agenda", dia: HOJE, prof: "TODOS", agendaCarregou: false, clientesCarregou: false, busca: "",
+    perso: { salvo: { cor: "#6366F1", fundo: "bolhas", forma: "suave", servico: "", acao: "" }, form: null },
+    reserva: null, cliente: null, folha: null, reagendando: null, slot: null
+  };
+  E.perso.form = { ...E.perso.salvo };
+  const sujo = () => { const a = E.perso.salvo, b = E.perso.form; return a.cor !== b.cor || a.fundo !== b.fundo || a.forma !== b.forma || a.servico !== b.servico || a.acao !== b.acao; };
+
+  /* ---------- Navegação ---------- */
+  const ABAS_MOB = [["agenda", "Agenda"], ["clientes", "Clientes"], ["servicos", "Serviços"], ["profissionais", "Profissionais"], ["mais", "Mais"]];
+  const MAIS = [["disponibilidade", "Disponibilidade"], ["personalizacao", "Personalização"], ["config", "Configurações"], ["promocoes", "Promoções"], ["recebimentos", "Recebimentos"], ["assinatura", "Assinatura"]];
+  const ABAS_TOPO = [["agenda", "Agenda"], ["pagamentos", "Pagamentos"], ["clientes", "Clientes"], ["servicos", "Serviços"], ["profissionais", "Profissionais"], ["disponibilidade", "Disponibilidade"], ["personalizacao", "Personalização"], ["config", "Configurações"], ["promocoes", "Promoções"], ["recebimentos", "Recebimentos"], ["assinatura", "Assinatura"]];
+  $("#nav").insertAdjacentHTML("beforeend", ABAS_MOB.map(([k, n]) => `<button type="button" class="nav-item" data-aba="${k}"><span class="ic">${ic(k, 22)}</span>${n}</button>`).join(""));
+  $("#abas-topo").innerHTML = ABAS_TOPO.map(([k, n]) => `<button type="button" class="aba-topo" data-aba="${k}">${ic(k, 16)}${n}</button>`).join("") + `<span class="sublinha" id="sublinha"></span>`;
+  function posicionarIndicadores() {
+    const noMais = MAIS.some(([k]) => k === E.tela);
+    const ativoMob = noMais ? "mais" : E.tela;
+    $$(".nav-item").forEach(b => { if (b.dataset.aba === ativoMob) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    $$(".aba-topo").forEach(b => { if (b.dataset.aba === E.tela) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    const alvo = $(`.nav-item[data-aba="${ativoMob}"]`), pil = $("#nav-pilula");
+    if (alvo) { const w = 52; pil.style.width = w + "px"; pil.style.transform = `translateX(${alvo.offsetLeft + alvo.offsetWidth / 2 - w / 2 - 6}px)`; pil.style.opacity = ABAS_MOB.some(([k]) => k === ativoMob) ? 1 : 0; }
+    const at = $(`.aba-topo[data-aba="${E.tela}"]`), sl = $("#sublinha");
+    if (at && largo()) { sl.style.width = at.offsetWidth - 12 + "px"; sl.style.transform = `translateX(${at.offsetLeft + 6}px)`; }
+  }
+  function irPara(aba) {
+    if (aba === "mais") { abrirMais(); return; }
+    if (E.tela === aba) return;
+    E.tela = aba; fecharFolha(true); render(true); posicionarIndicadores();
+    $("#palco").scrollTop = 0;
+    $(".janela-barra span").textContent = `painel.aurea.app/${["recebimentos", "assinatura"].includes(aba) ? "" : "agendamento/"}${aba}`;
+  }
+  $("#nav").addEventListener("click", e => { const b = e.target.closest(".nav-item"); if (b) irPara(b.dataset.aba); });
+  $("#abas-topo").addEventListener("click", e => { const b = e.target.closest(".aba-topo"); if (b) irPara(b.dataset.aba); });
+
+  /* ---------- Notas ---------- */
+  const NOTAS = {
+    cabecalho: ["Cabeçalho e navegação", "Casca do painel", [
+      ["visual", "O cabeçalho mostra o logo (ou as iniciais) e o nome do estabelecimento no lugar de \"Aurea · Painel\". O nome já vem do useEstabelecimento."],
+      ["visual", "Ajuda, Conta e Sair viram ícones de 38 px no celular, com rótulo no computador. O selo do período de teste, quando existe, fica antes deles."],
+      ["visual", "Na barra de baixo, a aba ativa ganha uma pílula na cor da loja atrás do ícone, mais fácil de ver que o traço de 2 px de hoje. As mesmas cinco colunas, com o \"Mais\"."],
+      ["mov", "A pílula desliza até a aba tocada (240 ms) e a tela nova aparece com um esmaecer curto. As abas são irmãs, então não há deslize lateral."],
+      ["visual", "No computador, as abas de cima ganham o traço que desliza e a Agenda continua seguida de Pagamentos, só para o dono."]
+    ]],
+    agenda: ["Agenda", "Tela 1", [
+      ["visual", "Título em Inter Tight e o texto de apoio mais curto. \"Pagamentos\" continua no topo do celular para o dono."],
+      ["visual", "Faixa de dias no visual novo (#226): o dia escolhido em tinta escura, um ponto na cor da loja nos dias com atendimento e o hoje com a borda colorida."],
+      ["visual", "Cada atendimento ganha o fundo claro da cor do profissional, além do traço à esquerda. Os selos Pago, Falta e Contestado continuam."],
+      ["mov", "Trocar de dia desliza a grade na direção do dia escolhido: para a esquerda se for depois, para a direita se for antes."],
+      ["mov", "Na primeira carga, um esqueleto com a forma da grade substitui o \"Carregando agenda…\"."],
+      ["spec", "Linha do \"agora\" no dia de hoje e atendimentos que já passaram um pouco apagados."]
+    ]],
+    reserva: ["Detalhe da reserva", "Folha", [
+      ["visual", "A data e a hora vêm em destaque logo abaixo do nome. O dado já está na reserva; hoje só aparece dentro de cada item."],
+      ["visual", "Telefone com o botão do WhatsApp, a anotação mais recente em amarelo e a linha de pagamento na cor da loja, na mesma ordem de hoje."],
+      ["mov", "A folha sobe com a curva de saída e pode ser arrastada para baixo para fechar (a prop arrastavel da 0047)."],
+      ["mov", "Reagendar abre o seletor dentro do item com a altura animada. O horário escolhido se preenche com um pulso curto."],
+      ["visual", "As ações continuam à direita: Reagendar em cada item, Ver cliente e, no rodapé, Cancelar reserva ou Marcar falta, conforme o horário."]
+    ]],
+    clientes: ["Clientes", "Tela 2", [
+      ["visual", "Cada linha ganha as iniciais num círculo na cor da loja. O cadastro não tem foto, então nada é inventado."],
+      ["visual", "Os contadores viram pílulas curtas: próximas em destaque, realizadas e anotações em cinza. A próxima reserva fica na linha de baixo."],
+      ["visual", "Busca com 44 px de altura e o ícone dentro. Ela continua procurando por nome, e-mail, telefone ou anotação."],
+      ["mov", "A lista mostra um esqueleto na primeira carga e depois entra em cascata. Ao trocar de página ou buscar, a lista atual esmaece, como hoje."]
+    ]],
+    cliente: ["Detalhe do cliente", "Folha", [
+      ["visual", "E-mail e telefone no topo, com o WhatsApp à direita. Os quatro contadores em blocos iguais."],
+      ["mov", "Os contadores rolam do zero até o valor quando o detalhe chega (NumeroRolante da 0047)."],
+      ["visual", "As anotações ganham um traço amarelo, a mesma cor do quadro que aparece na reserva."],
+      ["visual", "Cada reserva mostra o selo (Próxima, Realizada, Falta ou Cancelada) e o valor à direita, com Marcar falta e Abrir embaixo, à direita."]
+    ]],
+    mais: ["Mais", "Folha", [
+      ["visual", "A mesma lista de hoje, com ícones e alvos de 48 px."],
+      ["mov", "A folha sobe e pode ser arrastada para fechar. A tela escolhida aparece por baixo enquanto a folha desce."]
+    ]],
+    personalizacao: ["Personalização", "Tela 3", [
+      ["visual", "No celular, a prévia vem antes do formulário, compacta. No computador, ela fica fixa ao lado."],
+      ["visual", "Fundo e Forma viram miniaturas que mostram o resultado, no lugar de botões só com texto."],
+      ["mov", "Ao mudar a cor, a prévia troca de cor em 240 ms. A cor do painel só muda depois de salvar, como hoje."],
+      ["mov", "O selo \"Alterações não salvas\" chega com uma pequena mola e o cartão ganha a borda amarela."],
+      ["spec", "No celular, uma barra fixa com Salvar aparece quando há alteração. O botão do fim do formulário continua."],
+      ["visual", "Salvar abre o mesmo modal de confirmação com o \"de → para\". O toast confirma depois."]
+    ]],
+    outra: ["Fora do protótipo", "Outras telas", [
+      ["visual", "As outras telas recebem só a base: fontes, cabeçalho, abas, toast, cartões e esqueleto. Sem redesenho próprio nesta rodada."]
+    ]]
+  };
+  function mostrarNotas(k) {
+    const [tit, passo, lista] = NOTAS[k];
+    $("#notas-passo").textContent = passo;
+    $("#notas-tit").textContent = tit;
+    const nomes = { visual: "Visual", mov: "Movimento", spec: "Precisa de spec" };
+    $("#notas-lista").innerHTML = lista.map(([t, txt]) => `<li><span class="tag ${t}">${nomes[t]}</span><span>${txt}</span></li>`).join("");
+    $("#atalhos").innerHTML = [["cabecalho", "Notas do cabeçalho"], ["agenda", "Agenda"], ["clientes", "Clientes"], ["personalizacao", "Personalização"]].filter(([x]) => x !== k)
+      .map(([x, n]) => `<button type="button" class="atalho" data-ir="${x}">${n}</button>`).join("");
+  }
+  $("#atalhos").addEventListener("click", e => { const b = e.target.closest("[data-ir]"); if (!b) return; const x = b.dataset.ir; if (x === "cabecalho") mostrarNotas("cabecalho"); else irPara(x); });
+
+  /* ---------- Telas ---------- */
+  const HORA_INI = 8, HORA_FIM = 19, PX_H = 56;
+  const y = m => (m - HORA_INI * 60) / 60 * PX_H;
+  function seletorDia(dias, sel, tamanho = "") {
+    let mes = -1;
+    return `<div class="dias" id="dias${tamanho}">${dias.map(d => {
+      const m = d.getMonth() !== mes ? `<span class="mes">${MESES[d.getMonth()]}</span>` : ""; mes = d.getMonth();
+      const tem = reservasDoDia(d).length > 0;
+      return `${m}<button type="button" class="dia toca${chave(d) === chave(HOJE) ? " hoje" : ""}${d.getDay() === 0 ? " fechado" : ""}" data-dia="${chave(d)}" aria-pressed="${chave(d) === chave(sel)}" aria-label="${rotuloLongo(d)}${tem ? ", com atendimentos" : ""}">
+        <small>${chave(d) === chave(HOJE) ? "hoje" : SEMANA[d.getDay()]}</small><b>${String(d.getDate()).padStart(2, "0")}</b><i class="pt${tem ? "" : " vazio"}"></i></button>`;
+    }).join("")}</div>`;
+  }
+  function colunasHtml() {
+    const lista = reservasDoDia(E.dia), todos = E.prof === "TODOS";
+    const profs = todos ? PROFS : PROFS.filter(p => p.id === E.prof);
+    const multi = profs.length > 1, alt = (HORA_FIM - HORA_INI) * PX_H, ehHoje = chave(E.dia) === chave(HOJE);
+    const linhas = Array.from({ length: HORA_FIM - HORA_INI + 1 }, (_, i) => `<div class="hora-linha" style="top:${i * PX_H}px"></div>`).join("");
+    const exped = E.dia.getDay() === 0 ? "" : `<div class="expediente" style="top:${y(540)}px;height:${y(720) - y(540)}px"></div><div class="expediente" style="top:${y(780)}px;height:${y(1140) - y(780)}px"></div>`;
+    const cols = profs.map(p => {
+      const bl = lista.filter(r => r.prof === p.id).map(r => {
+        const sel = r.contest ? `<i class="selo contest">Contestado</i>` : r.falta ? `<i class="selo falta">Falta</i>` : r.pago ? `<i class="selo pago">Pago</i>` : "";
+        return `<button type="button" class="bloco toca${r.falta ? " falta" : ""}${r.passou ? " passou" : ""}" data-res="${r.id}" style="top:${y(r.ini) + 1}px;height:${Math.max(y(r.fim) - y(r.ini) - 2, 30)}px;--b-cor:var(--ac-${multi ? p.ac : "p"});--b-bg:var(--ac-${multi ? p.ac : "p"}-bg)" title="${hm(r.ini)}–${hm(r.fim)} · ${r.cliente}">
+          <b><span>${r.cliente}</span>${sel}</b><small>${hm(r.ini)}–${hm(r.fim)} · ${r.servico}</small></button>`;
+      }).join("");
+      return `<div class="col">${multi ? `<div class="col-cab" style="color:var(--ac-${p.ac}-tx)"><i style="background:var(--ac-${p.ac})"></i>${p.nome.split(" ")[0]}</div>` : ""}
+        <div class="trilho" style="height:${alt}px">${linhas}${exped}${bl}${ehHoje ? `<div class="agora" style="top:${y(AGORA_MIN)}px"></div>` : ""}</div></div>`;
+    }).join("");
+    const regua = Array.from({ length: HORA_FIM - HORA_INI + 1 }, (_, i) => `<span style="top:${i * PX_H}px">${String(HORA_INI + i).padStart(2, "0")}h</span>`).join("")
+      + (ehHoje ? `<span class="agora-rot" style="top:${y(AGORA_MIN)}px">${hm(AGORA_MIN)}</span>` : "");
+    const vazio = lista.filter(r => todos || r.prof === E.prof).length === 0 ? `<div class="vazio-msg">${E.dia.getDay() === 0 ? "Fechado aos domingos." : "Nenhum atendimento neste dia."}</div>` : "";
+    return { regua: `<div class="regua" style="height:${alt}px;margin-top:${multi ? 30 : 0}px">${regua}</div>`, cols: `<div class="colunas" id="colunas">${cols}${vazio}</div>` };
+  }
+  // Apoio para cor "p" quando há um só profissional (traço na cor da loja)
+  raiz.style.setProperty("--ac-p", "var(--p-500)"); raiz.style.setProperty("--ac-p-bg", "var(--p-50)");
+
+  const TELAS = {
+    agenda() {
+      const nomeProf = E.prof === "TODOS" ? "Todos os profissionais" : PROFS.find(p => p.id === E.prof).nome;
+      const topo = `<div class="tit-linha"><div><h2 class="tit">Agenda</h2><p class="sub">Toque num atendimento para reagendar, cancelar ou ver o cliente.</p></div>${largo() ? "" : `<button type="button" class="btn o pq toca" data-acao="pagamentos">Pagamentos</button>`}</div>
+        <div><span class="rotulo">Profissional</span><button type="button" class="entrada combo toca" data-acao="prof" aria-label="Profissional: ${nomeProf}">${nomeProf}${ic("baixo", 18, 'class="chev"')}</button></div>
+        <div style="display:flex;flex-direction:column;gap:8px"><div class="dia-cab"><p>${rotuloLongo(E.dia)}</p><button type="button" class="link" data-acao="hoje">Hoje</button></div>${seletorDia(DIAS, E.dia)}</div>`;
+      if (!E.agendaCarregou) return topo + `<div class="esq" style="height:420px"></div>`;
+      const { regua, cols } = colunasHtml();
+      return topo + `<div class="agenda"><div class="ag-in">${regua}<div class="colunas-rola" id="colunas-rola">${cols}</div></div></div>`;
+    },
+    clientes() {
+      const topo = `<div class="tit-linha"><div><h2 class="tit">Clientes</h2><p class="sub">Quem já reservou com você. 128 clientes.</p></div><button type="button" class="btn o pq toca" data-acao="exportar">Exportar lista</button></div>
+        <label class="busca"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Buscar por nome, e-mail, telefone ou anotação</span>${ic("busca", 18)}<input class="entrada" id="busca-cli" type="search" placeholder="Buscar por nome, e-mail, telefone ou anotação" value="${E.busca}" autocomplete="off"></label>`;
+      if (!E.clientesCarregou) return topo + `<div class="lista">${Array.from({ length: 5 }, () => `<div class="esq" style="height:86px"></div>`).join("")}</div>`;
+      return topo + `<ul class="lista cascata" id="lista-cli">${linhasClientes()}</ul><div class="acoes"><button type="button" class="btn o toca" disabled>Anterior</button><button type="button" class="btn o toca" data-acao="proxima">Próxima</button></div>`;
+    },
+    personalizacao() {
+      const f = E.perso.form;
+      const fundos = [["aurea", "Limpo"], ["bolhas", "Aurora"], ["grade", "Pontilhado"], ["ondas", "Horizonte"]];
+      const formas = [["reta", "Reta", 4], ["suave", "Suave", 14], ["redonda", "Redonda", 28]];
+      const previa = `<div class="previa-wrap"><span class="rotulo" style="margin:0">Prévia</span><div class="previa" id="previa"></div><p class="campo-ajuda" style="margin:0">É só uma amostra. A página real pode ter mais detalhes.</p></div>`;
+      return `<div class="tit-linha" style="align-items:center"><h2 class="tit">Personalização</h2>${sujo() ? `<span class="badge-pend" id="badge">● Alterações não salvas</span>` : ""}</div>
+        <p class="sub" style="margin-top:-6px">Deixe a página de agendamento com a cara do seu negócio. Sem mexer em nada, ela já vem bonita no padrão Aurea. O nome fica em <button type="button" class="link" data-acao="conta" style="padding:0">Conta</button>.</p>
+        <div class="perso">${previa}
+          <div class="cartao form-cartao${sujo() ? " sujo" : ""}" id="form-cartao">
+            <div><span class="rotulo">Logo</span><p class="campo-ajuda">Aparece no topo da página de agendamento. PNG, JPG ou WebP, até 2 MB. É salvo na hora.</p>
+              <div class="logo-linha"><div class="logo-vazio">sem logo</div><button type="button" class="btn o pq toca" data-acao="logo">Enviar imagem</button></div></div>
+            <div><label class="rotulo" for="cor-hex">Cor principal</label><p class="campo-ajuda">A cor dos botões e destaques da sua página. O painel também usa essa cor.</p>
+              <div class="cor-linha"><input type="color" id="cor-form" value="${f.cor}" aria-label="Escolher cor principal"><input class="entrada" id="cor-hex" value="${f.cor}" spellcheck="false" style="font-family:var(--f-mono);text-transform:uppercase"></div></div>
+            <div><span class="rotulo">Fundo da página</span><p class="campo-ajuda">Um padrão leve no topo da página, tingido pela sua cor. "Limpo" deixa sem padrão. Os nomes seguem a decisão sobre os fundos.</p>
+              <div class="opcoes" id="op-fundo">${fundos.map(([k, n]) => `<button type="button" class="opcao toca" data-fundo="${k}" aria-pressed="${f.fundo === k}"><span class="mini" data-mini="${k}"></span>${n}</button>`).join("")}</div></div>
+            <div><span class="rotulo">Forma</span><p class="campo-ajuda">O jeito dos cantos na página de agendamento: cartões, campos e botões.</p>
+              <div class="opcoes tres" id="op-forma">${formas.map(([k, n, r]) => `<button type="button" class="opcao toca" data-forma="${k}" aria-pressed="${f.forma === k}"><span class="canto" style="border-top-left-radius:${r}px"></span>${n}</button>`).join("")}</div></div>
+            <div><label class="rotulo" for="txt-acao">Texto do botão de agendar</label><p class="campo-ajuda">Deixe em branco para usar o padrão. Aparece no topo da página e no botão que confirma.</p>
+              <input class="entrada" id="txt-acao" placeholder="Agende seu horário" value="${f.acao}"></div>
+            <div><label class="rotulo" for="txt-servico">Como chamar "serviço"</label>
+              <input class="entrada" id="txt-servico" placeholder="serviço" value="${f.servico}"><p class="campo-ajuda" style="margin:6px 0 0">Mais quatro campos de texto e o gênero dos termos seguem iguais, só com o estilo novo.</p></div>
+            <div class="acoes"><button type="button" class="btn p toca" data-acao="salvar" ${sujo() ? "" : "disabled"}>Salvar</button></div>
+          </div>
+        </div>`;
+    },
+    outra() {
+      const nome = [...ABAS_TOPO, ...MAIS].find(([k]) => k === E.tela)?.[1] ?? "";
+      return `<div><h2 class="tit">${nome}</h2><p class="sub">Esta tela não faz parte do protótipo. Nesta rodada ela só herda a base: fontes, cabeçalho, abas, cartões, toast e esqueleto.</p></div>
+        <div class="cartao" style="display:flex;flex-direction:column;gap:10px"><div class="esq" style="height:16px;width:40%;border-radius:6px"></div><div class="esq" style="height:44px;border-radius:var(--r-sm)"></div><div class="esq" style="height:44px;border-radius:var(--r-sm)"></div><div class="acoes"><div class="esq" style="height:40px;width:96px;border-radius:var(--r-botao)"></div></div></div>`;
+    }
+  };
+  function linhasClientes() {
+    const q = E.busca.trim().toLowerCase();
+    const lista = CLIENTES.filter(c => !q || [c.nome, c.email || "", c.tel, ...(NOTAS_CLI[c.nome] || []).map(n => n[0])].join(" ").toLowerCase().includes(q));
+    if (!lista.length) return `<li class="cartao" style="font-size:14px;color:var(--a-tinta-2)">Nenhum cliente encontrado para essa busca.</li>`;
+    return lista.map((c, i) => `<li style="--i:${i}"><button type="button" class="linha-cli toca" data-cli="${c.nome}">
+      <span class="av">${iniciais(c.nome)}</span>
+      <span class="lc-corpo"><span class="lc-nome">${c.nome}</span><span class="lc-meta">${c.email ?? "sem e-mail"} · ${fone(c.tel)}</span>
+        <span class="lc-pilulas">${c.p ? `<span class="pilula prox">${c.p} próxima${c.p > 1 ? "s" : ""}</span>` : ""}<span class="pilula">${c.r} realizadas</span>${c.f ? `<span class="pilula">${c.f} falta${c.f > 1 ? "s" : ""}</span>` : ""}${c.an ? `<span class="pilula">${c.an} anotaç${c.an > 1 ? "ões" : "ão"}</span>` : ""}</span>
+        <span class="lc-meta" style="margin-top:3px">${c.quando}</span></span>${ic("chev", 18, 'class="chev"')}</button></li>`).join("");
+  }
+
+  function render(troca) {
+    const nome = TELAS[E.tela] ? E.tela : "outra";
+    const t = $("#tela");
+    t.innerHTML = TELAS[nome]();
+    if (troca) { t.classList.remove("troca"); t.offsetHeight; t.classList.add("troca"); }
+    mostrarNotas(nome);
+    $("#barra-salvar").classList.toggle("visivel", E.tela === "personalizacao" && sujo());
+    if (nome === "agenda") posAgenda();
+    if (nome === "clientes" && !E.clientesCarregou) espera(700).then(() => { E.clientesCarregou = true; if (E.tela === "clientes") render(false); });
+    if (nome === "personalizacao") posPerso();
+  }
+  function posAgenda() {
+    const dias = $("#dias"), sel = dias && dias.querySelector('[aria-pressed="true"]');
+    if (sel) { dias.style.scrollBehavior = "auto"; dias.scrollLeft = sel.offsetLeft - dias.clientWidth / 2 + sel.offsetWidth / 2; dias.style.scrollBehavior = ""; }
+    if (!E.agendaCarregou) espera(650).then(() => { E.agendaCarregou = true; if (E.tela === "agenda") { render(false); const p = $("#palco"); p.scrollTop = 0; } });
+  }
+
+  /* ---------- Agenda: interações ---------- */
+  $("#tela").addEventListener("click", e => {
+    const dia = e.target.closest("[data-dia]");
+    if (dia) { trocarDia(DIAS.find(d => chave(d) === dia.dataset.dia)); return; }
+    const bl = e.target.closest("[data-res]");
+    if (bl) { abrirReserva(reservasDoDia(E.dia).find(r => r.id === bl.dataset.res)); return; }
+    const cli = e.target.closest("[data-cli]");
+    if (cli) { abrirCliente(CLIENTES.find(c => c.nome === cli.dataset.cli)); return; }
+    const fu = e.target.closest("[data-fundo]");
+    if (fu) { E.perso.form.fundo = fu.dataset.fundo; atualizarPerso(); return; }
+    const fo = e.target.closest("[data-forma]");
+    if (fo) { E.perso.form.forma = fo.dataset.forma; atualizarPerso(); return; }
+    const a = e.target.closest("[data-acao]"); if (!a) return;
+    const acao = a.dataset.acao;
+    if (acao === "hoje") trocarDia(HOJE);
+    if (acao === "prof") { const ordem = ["TODOS", ...PROFS.map(p => p.id)]; E.prof = ordem[(ordem.indexOf(E.prof) + 1) % ordem.length]; render(false); }
+    if (acao === "pagamentos") irPara("pagamentos");
+    if (acao === "exportar") toast("sucesso", "Lista exportada.");
+    if (acao === "proxima") toast("info", "No protótipo há uma página só.");
+    if (acao === "logo") toast("info", "O envio do logo não muda nesta rodada.");
+    if (acao === "conta") toast("info", "A tela Conta não faz parte do protótipo.");
+    if (acao === "salvar") abrirDiff();
+  });
+  $("#tela").addEventListener("input", e => {
+    if (e.target.id !== "busca-cli") return;
+    E.busca = e.target.value;
+    const l = $("#lista-cli"); if (!l) return;
+    l.style.opacity = ".7";
+    clearTimeout(l._t); l._t = setTimeout(() => { l.innerHTML = linhasClientes(); l.style.opacity = ""; }, 300);
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && folha.classList.contains("aberta")) fecharFolha(); });
+  $(".cab").addEventListener("click", e => {
+    const a = e.target.closest("[data-acao]"); if (!a) return;
+    const m = { ajuda: "O guia de configuração abre como hoje.", conta: "A tela Conta não faz parte do protótipo.", sair: "Sair continua igual: sai e volta ao login." };
+    toast("info", m[a.dataset.acao]);
+  });
+  $("#barra-salvar").addEventListener("click", e => { if (e.target.closest("[data-acao='salvar']")) abrirDiff(); });
+  function trocarDia(d) {
+    if (!d || chave(d) === chave(E.dia)) return;
+    const dir = d > E.dia ? 1 : -1;
+    E.dia = d;
+    const scroll = $("#dias")?.scrollLeft ?? 0;
+    render(false);
+    const dias = $("#dias"); if (dias) { dias.style.scrollBehavior = "auto"; dias.scrollLeft = scroll; dias.style.scrollBehavior = ""; const sel = dias.querySelector('[aria-pressed="true"]'); sel && sel.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); }
+    const c = $("#colunas"); if (c) { c.style.setProperty("--dir", dir); c.classList.add("entra"); }
+  }
+
+  /* ---------- Toast ---------- */
+  function toast(tipo, msg) {
+    const el = document.createElement("div");
+    el.className = `toast ${tipo}`; el.setAttribute("role", "status");
+    el.innerHTML = `<span style="flex:1">${msg}</span><i class="tempo" style="animation-duration:${3800 * VEL}ms"></i>`;
+    const tirar = () => { if (el.classList.contains("sai")) return; el.classList.add("sai"); setTimeout(() => el.remove(), 170 * VEL); };
+    el.addEventListener("click", tirar);
+    $("#toasts").appendChild(el);
+    setTimeout(tirar, 3800 * VEL);
+  }
+
+  /* ---------- Folha ---------- */
+  const folha = $("#folha"), veu = $("#veu");
+  let aoFechar = null;
+  function abrirFolha({ titulo, sub = "", corpo, rodape = "", notas, fechar }) {
+    $("#folha-tit").textContent = titulo; $("#folha-sub").textContent = sub; $("#folha-sub").hidden = !sub;
+    $("#folha-corpo").innerHTML = corpo; $("#folha-rodape").innerHTML = rodape; $("#folha-rodape").hidden = !rodape;
+    $("#folha-corpo").scrollTop = 0;
+    folha.style.setProperty("--arrasto", "0px");
+    folha.removeAttribute("inert"); folha.classList.add("aberta"); veu.classList.add("aberto");
+    aoFechar = fechar || null;
+    if (notas) mostrarNotas(notas);
+  }
+  function fecharFolha(silencioso) {
+    if (!folha.classList.contains("aberta")) return;
+    folha.classList.remove("aberta"); veu.classList.remove("aberto"); folha.setAttribute("inert", "");
+    E.reagendando = null; E.slot = null;
+    const f = aoFechar; aoFechar = null;
+    if (!silencioso) { if (f) f(); else mostrarNotas(TELAS[E.tela] ? E.tela : "outra"); }
+  }
+  veu.addEventListener("click", () => fecharFolha());
+  (() => {
+    let y0 = null, dy = 0;
+    const alca = $("#alca"), cab = $(".folha-cab");
+    const ini = e => { y0 = e.clientY; dy = 0; folha.classList.add("arrastando"); e.target.setPointerCapture?.(e.pointerId); };
+    const mov = e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); folha.style.setProperty("--arrasto", dy + "px"); };
+    const fim = () => { if (y0 === null) return; y0 = null; folha.classList.remove("arrastando"); if (dy > 90) fecharFolha(); else folha.style.setProperty("--arrasto", "0px"); };
+    [alca, cab].forEach(el => { el.addEventListener("pointerdown", ini); el.addEventListener("pointermove", mov); el.addEventListener("pointerup", fim); el.addEventListener("pointercancel", fim); });
+  })();
+
+  /* ---------- Diálogo de confirmação (useConfirm) ---------- */
+  function confirmar({ titulo, corpo, ok, perigo, cancelar = "Voltar" }) {
+    return new Promise(res => {
+      $("#dlg-tit").textContent = titulo; $("#dlg-corpo").innerHTML = corpo;
+      $("#dlg-acoes").innerHTML = `<button type="button" class="btn o pq toca" data-r="0">${cancelar}</button><button type="button" class="btn ${perigo ? "perigo-cheio" : "p"} pq toca" data-r="1">${ok}</button>`;
+      const v = $("#dialogo-veu"); v.classList.add("aberto");
+      const h = e => { const b = e.target.closest("[data-r]"); if (!b && e.target !== v) return; v.classList.remove("aberto"); v.removeEventListener("click", h); res(b?.dataset.r === "1"); };
+      v.addEventListener("click", h);
+    });
+  }
+
+  /* ---------- Detalhe da reserva ---------- */
+  function abrirReserva(r, deCliente) {
+    E.reserva = r; E.reagendando = null; E.slot = null;
+    const p = PROFS.find(x => x.id === r.prof);
+    const editavel = r.status === "confirmada";
+    const cancelavel = editavel && !r.comecou, podeFalta = editavel && r.comecou;
+    const notas = NOTAS_CLI[r.cliente];
+    const corpo = `
+      <div class="res-quando"><span class="res-hora">${hm(r.ini)}</span><span style="color:var(--a-tinta-2);font-size:14px">${rotuloCurto(r.dia)} · até ${hm(r.fim)}</span>
+        ${r.status === "cancelada" ? `<span class="chip-est cancelada">Cancelada</span>` : r.falta ? `<span class="chip-est faltou">Faltou</span>` : ""}</div>
+      <div class="contato"><span>${ic("telefone", 16)}${fone(TEL[r.cliente] || "11990000000")}</span><button type="button" class="btn zap pq toca" data-r-acao="zap">${ic("zap", 16)}WhatsApp</button></div>
+      ${deCliente ? "" : `<div class="acoes"><button type="button" class="btn o pq toca" data-r-acao="vercliente">Ver cliente</button></div>`}
+      ${!deCliente && notas ? `<div class="quadro-nota"><small>Anotação do cliente</small>${notas[0][0]}<small style="font-weight:500">${notas[0][1]}</small></div>` : ""}
+      ${r.pago ? `<div class="linha-pag${r.contest ? " aviso" : ""}">${r.contest ? "Pagamento em contestação · R$ 60,00" : `Pago online · ${reais(r.valor)} · cartão`}</div>` : ""}
+      <div class="item-res"><div class="item-res-cab"><div style="min-width:0"><b>${hm(r.ini)}–${hm(r.fim)} · ${r.servico}</b><small>${p.nome} · ${reais(r.valor)}</small></div>
+        ${editavel ? `<button type="button" class="btn g pq toca" data-r-acao="reagendar" aria-expanded="false">Reagendar</button>` : ""}</div>
+        <div class="expande" id="expande"><div>${pickerHtml()}</div></div></div>`;
+    const rodape = podeFalta ? `<div class="acoes"><button type="button" class="btn o pq toca" data-r-acao="falta">${r.falta ? "Desfazer falta" : "Marcar falta"}</button></div>`
+      : cancelavel ? `<div class="acoes"><button type="button" class="btn perigo pq toca" data-r-acao="cancelar">Cancelar reserva</button></div>` : "";
+    abrirFolha({ titulo: r.cliente, corpo, rodape, notas: "reserva", fechar: deCliente ? () => abrirCliente(E.cliente) : null });
+  }
+  function pickerHtml() {
+    const dias = DIAS.filter(d => diffDias(d) >= 0 && d.getDay() !== 0).slice(0, 8);
+    const sel = E.slotDia || dias[0];
+    const per = [["Manhã", ["09:00", "09:40", "11:00", "11:40"]], ["Tarde", ["13:00", "14:40", "15:20", "16:40"]]];
+    return `<div class="picker"><div class="dias" id="dias-pk">${dias.map(d => `<button type="button" class="dia toca${chave(d) === chave(HOJE) ? " hoje" : ""}" data-pk-dia="${chave(d)}" aria-pressed="${chave(d) === chave(sel)}"><small>${chave(d) === chave(HOJE) ? "hoje" : SEMANA[d.getDay()]}</small><b>${String(d.getDate()).padStart(2, "0")}</b></button>`).join("")}</div>
+      ${per.map(([n, hs]) => `<span class="periodo">${n}</span><div class="slots">${hs.map(h => `<button type="button" class="slot" data-slot="${h}" aria-pressed="${E.slot === h}" ${chave(sel) === chave(HOJE) && Number(h.slice(0, 2)) * 60 + Number(h.slice(3)) < AGORA_MIN ? "disabled style='opacity:.4;border-style:dashed;cursor:not-allowed'" : ""}>${h}</button>`).join("")}</div>`).join("")}</div>`;
+  }
+  $("#folha-corpo").addEventListener("click", async e => {
+    const pkd = e.target.closest("[data-pk-dia]");
+    if (pkd) { E.slotDia = DIAS.find(d => chave(d) === pkd.dataset.pkDia); E.slot = null; const ex = $("#expande > div"); ex.innerHTML = pickerHtml(); return; }
+    const s = e.target.closest("[data-slot]");
+    if (s && !s.disabled) {
+      E.slot = s.dataset.slot; $$(".slot").forEach(x => x.setAttribute("aria-pressed", String(x === s)));
+      await espera(260);
+      const r = E.reserva, d = E.slotDia || DIAS.find(x => diffDias(x) >= 0);
+      const ok = await confirmar({ titulo: "Confirmar reagendamento?", ok: "Reagendar", cancelar: "Voltar",
+        corpo: `<p style="margin-bottom:8px">${r.servico} com ${PROFS.find(p => p.id === r.prof).nome}</p><div class="de-para"><span>De <s>${rotuloCurto(r.dia)}, ${hm(r.ini)}</s></span><span>Para <b>${rotuloCurto(d)}, ${E.slot}</b></span></div>` });
+      if (ok) { fecharFolha(); toast("sucesso", "Reserva reagendada."); }
+      return;
+    }
+    const a = e.target.closest("[data-r-acao]"); if (!a) return;
+    const acao = a.dataset.rAcao, r = E.reserva;
+    if (acao === "reagendar") { const ex = $("#expande"), ab = !ex.classList.contains("aberto"); E.slotDia = null; E.slot = null; ex.firstElementChild.innerHTML = pickerHtml(); ex.classList.toggle("aberto", ab); a.textContent = ab ? "Fechar" : "Reagendar"; a.setAttribute("aria-expanded", ab); if (ab) setTimeout(() => ex.scrollIntoView({ block: "nearest", behavior: "smooth" }), 250 * VEL); }
+    if (acao === "zap") toast("info", "Abre o editor de mensagem do WhatsApp, como hoje.");
+    if (acao === "vercliente") { const c = CLIENTES.find(x => x.nome === r.cliente) || { nome: r.cliente, email: null, tel: TEL[r.cliente] || "11990000000", p: 1, r: 3, f: 0, c: 0, an: 0, quando: "" }; fecharFolha(true); await espera(200); abrirCliente(c); }
+  });
+  $("#folha-rodape").addEventListener("click", async e => {
+    const a = e.target.closest("[data-r-acao]"); if (!a) return;
+    const r = E.reserva;
+    if (a.dataset.rAcao === "falta") { r.falta = !r.falta; toast("sucesso", r.falta ? "Falta registrada." : "Falta desfeita."); abrirReserva(r); render(false); }
+    if (a.dataset.rAcao === "cancelar") {
+      const ok = await confirmar({ titulo: "Cancelar reserva?", ok: "Cancelar reserva", perigo: true, corpo: `${r.pago ? `<p style="background:var(--a-aviso-bg);color:var(--a-aviso);border-radius:10px;padding:8px 10px;font-size:13px;margin-bottom:8px">O cliente pagou online. O valor é devolvido no cartão.</p>` : ""}<p>O horário volta a ficar livre para novos agendamentos. Esta ação não pode ser desfeita.</p>` });
+      if (ok) { const lista = reservasDoDia(r.dia); lista.splice(lista.indexOf(r), 1); fecharFolha(); render(false); toast("sucesso", r.pago ? "Reserva cancelada e valor devolvido." : "Reserva cancelada."); }
+    }
+  });
+
+  /* ---------- Detalhe do cliente ---------- */
+  function abrirCliente(c) {
+    E.cliente = c;
+    const notas = NOTAS_CLI[c.nome] || [];
+    const reservas = [
+      { q: `${rotuloCurto(HOJE)} às 10:20`, s: "Corte + barba", pr: "Rafael Souza", selo: "proxima", v: 8500, falta: 1 },
+      { q: "sáb, 31 de out às 09:40", s: "Corte masculino", pr: "Rafael Souza", selo: "realizada", v: 5500 },
+      { q: "sex, 16 de out às 18:20", s: "Corte masculino, Barba", pr: "Marcos Lima", selo: "falta", v: 9500 },
+      { q: "qua, 23 de set às 11:00", s: "Barba", pr: "Marcos Lima", selo: "cancelada", v: 4000 }
+    ];
+    const ROT = { proxima: "Próxima", realizada: "Realizada", falta: "Falta", cancelada: "Cancelada" };
+    const corpo = `
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:14px">
+        ${c.email ? `<span style="display:flex;gap:8px;align-items:center;color:var(--p-700);overflow-wrap:anywhere">${ic("email", 16)}${c.email}</span>` : `<span style="display:flex;gap:8px;align-items:center;color:var(--a-tinta-3)">${ic("email", 16)}Sem e-mail</span>`}
+        <div class="contato"><span>${ic("telefone", 16)}${fone(c.tel)}</span><button type="button" class="btn zap pq toca" data-c-acao="zap">${ic("zap", 16)}WhatsApp</button></div>
+      </div>
+      <dl class="contadores" style="margin:0">${[["Próximas", c.p], ["Realizadas", c.r], ["Faltas", c.f], ["Canceladas", c.c]].map(([n, v]) => `<div class="contador"><dt><small>${n}</small></dt><dd style="margin:0"><b class="rola" data-valor="${v}"></b></dd></div>`).join("")}</dl>
+      <p class="sec-tit">Anotações</p>
+      <textarea class="entrada" id="nova-anotacao" placeholder="Nova anotação" aria-label="Nova anotação"></textarea>
+      <div class="acoes"><button type="button" class="btn p pq toca" data-c-acao="anotar">Adicionar</button></div>
+      ${notas.length ? notas.map(([t, q]) => `<div class="nota-item">${t}<small>${q}</small></div>`).join("") : `<p style="margin:0;font-size:13.5px;color:var(--a-tinta-2)">Nenhuma anotação ainda.</p>`}
+      <p class="sec-tit">Reservas</p>
+      <ul class="lista cascata">${reservas.map((r, i) => `<li class="res-linha" style="--i:${i}"><div class="res-linha-cab"><div style="min-width:0"><b>${r.q}</b><small>${r.s}</small><small>com ${r.pr}</small></div>
+        <div class="res-linha-dir"><span class="selo-cli ${r.selo}">${ROT[r.selo]}</span>${reais(r.v)}</div></div>
+        <div class="acoes">${r.falta ? `<button type="button" class="btn o pq toca" data-c-acao="falta">Marcar falta</button>` : ""}<button type="button" class="btn o pq toca" data-c-acao="abrir">Abrir</button></div></li>`).join("")}</ul>`;
+    const rodape = `<div class="acoes"><button type="button" class="btn o pq toca" data-c-acao="juntar">Juntar com outro cliente</button><button type="button" class="btn perigo pq toca" data-c-acao="eliminar">Eliminar dados do cliente</button></div>`;
+    abrirFolha({ titulo: c.nome, corpo, rodape, notas: "cliente" });
+    $$("#folha-corpo .rola").forEach(el => rolar(el, "0"));
+    espera(180).then(() => $$("#folha-corpo .rola").forEach(el => rolar(el, el.dataset.valor)));
+  }
+  $("#folha").addEventListener("click", e => {
+    const a = e.target.closest("[data-c-acao]"); if (!a) return;
+    const k = a.dataset.cAcao;
+    if (k === "abrir") { const r = reservasDoDia(HOJE).find(x => x.cliente === E.cliente.nome) || reservasDoDia(HOJE)[1]; fecharFolha(true); espera(200).then(() => abrirReserva(r, true)); }
+    if (k === "anotar") { const t = $("#nova-anotacao"); if (!t.value.trim()) { t.focus(); return; } (NOTAS_CLI[E.cliente.nome] ||= []).unshift([t.value.trim(), "Ana · agora"]); toast("sucesso", "Anotação adicionada."); abrirCliente(E.cliente); }
+    if (k === "falta") toast("sucesso", "Falta registrada.");
+    if (k === "zap") toast("info", "Abre o editor de mensagem do WhatsApp, como hoje.");
+    if (k === "juntar" || k === "eliminar") toast("info", "Este fluxo não muda nesta rodada.");
+  });
+
+  /* ---------- Mais ---------- */
+  function abrirMais() {
+    abrirFolha({ titulo: "Mais", corpo: `<ul class="lista" style="gap:2px">${MAIS.map(([k, n]) => `<li><button type="button" class="linha-cli toca" data-mais="${k}" style="border:0;padding:12px 6px;min-height:48px${E.tela === k ? ";color:var(--p-700)" : ""}">${ic(k, 20)}<span style="flex:1;font-weight:500">${n}</span></button></li>`).join("")}</ul>`, notas: "mais" });
+  }
+  $("#folha-corpo").addEventListener("click", e => { const b = e.target.closest("[data-mais]"); if (b) { const k = b.dataset.mais; fecharFolha(true); E.tela = ""; irPara(k); } });
+
+  /* ---------- Personalização ---------- */
+  function posPerso() {
+    atualizarPrevia();
+    $$("[data-mini]").forEach(m => m.setAttribute("style", fundoCss(m.dataset.mini, rampa(E.perso.form.cor).hx, true)));
+    const cf = $("#cor-form"), ch = $("#cor-hex");
+    cf.addEventListener("input", () => { E.perso.form.cor = cf.value.toUpperCase(); ch.value = E.perso.form.cor; atualizarPerso(true); });
+    ch.addEventListener("input", () => { if (/^#[0-9A-Fa-f]{6}$/.test(ch.value)) { E.perso.form.cor = ch.value.toUpperCase(); cf.value = E.perso.form.cor; atualizarPerso(true); } });
+    $("#txt-acao").addEventListener("input", e => { E.perso.form.acao = e.target.value; atualizarPerso(true); });
+    $("#txt-servico").addEventListener("input", e => { E.perso.form.servico = e.target.value; atualizarPerso(true); });
+  }
+  function atualizarPerso(semRender) {
+    const eraSujo = !!$("#badge");
+    if (!semRender) { const scroll = $("#palco").scrollTop; render(false); $("#palco").scrollTop = scroll; return; }
+    atualizarPrevia();
+    $$("[data-mini]").forEach(m => m.setAttribute("style", fundoCss(m.dataset.mini, rampa(E.perso.form.cor).hx, true)));
+    const s = sujo();
+    if (s && !eraSujo) $(".tit-linha").insertAdjacentHTML("beforeend", `<span class="badge-pend" id="badge">● Alterações não salvas</span>`);
+    if (!s && eraSujo) $("#badge").remove();
+    $("#form-cartao").classList.toggle("sujo", s);
+    $("#form-cartao [data-acao='salvar']").disabled = !s;
+    $("#barra-salvar").classList.toggle("visivel", s);
+  }
+  function atualizarPrevia() {
+    const pv = $("#previa"); if (!pv) return;
+    const f = E.perso.form;
+    pv.innerHTML = miniAgendar(f.fundo, f.cor, f.forma, f.acao || "Agende seu horário", f.servico || "serviço");
+  }
+  function abrirDiff() {
+    if (!sujo()) { toast("info", "Nenhuma alteração para salvar."); return; }
+    const a = E.perso.salvo, b = E.perso.form;
+    const NF = { aurea: "Limpo (padrão)", bolhas: "Aurora", grade: "Pontilhado", ondas: "Horizonte" };
+    const NFo = { reta: "Reta", suave: "Suave (padrão)", redonda: "Redonda" };
+    const m = [];
+    if (a.cor !== b.cor) m.push(["Cor principal", a.cor, b.cor, true]);
+    if (a.fundo !== b.fundo) m.push(["Fundo da página", NF[a.fundo], NF[b.fundo]]);
+    if (a.forma !== b.forma) m.push(["Forma", NFo[a.forma], NFo[b.forma]]);
+    if (a.acao !== b.acao) m.push(["Texto do botão de agendar", a.acao || "Agende seu horário", b.acao || "Agende seu horário"]);
+    if (a.servico !== b.servico) m.push(['Como chamar "serviço"', a.servico || "serviço", b.servico || "serviço"]);
+    const am = c => `<i style="display:inline-block;width:12px;height:12px;border-radius:3px;background:${c};box-shadow:0 0 0 1px rgba(0,0,0,.12)"></i>`;
+    abrirFolha({
+      titulo: "Confirmar personalização", sub: "Revise o que será alterado antes de salvar.", notas: "personalizacao",
+      corpo: `<div class="lista cascata">${m.map(([r, de, para, cor], i) => `<div class="res-linha" style="--i:${i};gap:6px"><small style="font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--a-tinta-3)">${r}</small>
+        <div class="de-para"><span style="display:inline-flex;gap:6px;align-items:center;background:var(--a-linha-2);border-radius:6px;padding:2px 8px;color:var(--a-tinta-3);text-decoration:line-through">${cor ? am(de) : ""}${de}</span><span style="color:var(--a-tinta-3)">→</span><span style="display:inline-flex;gap:6px;align-items:center;background:var(--a-ok-bg);color:var(--a-ok);border-radius:6px;padding:2px 8px;font-weight:600">${cor ? am(para) : ""}${para}</span></div></div>`).join("")}</div>`,
+      rodape: `<div class="acoes"><button type="button" class="btn o pq toca" data-d="cancelar">Cancelar</button><button type="button" class="btn p pq toca" data-d="ok"><span>Confirmar e salvar</span><i class="prog"></i></button></div>`
+    });
+  }
+  $("#folha-rodape").addEventListener("click", async e => {
+    const b = e.target.closest("[data-d]"); if (!b) return;
+    if (b.dataset.d === "cancelar") { fecharFolha(); return; }
+    b.classList.add("carregando"); b.querySelector("span").textContent = "Salvando…"; b.disabled = true;
+    await espera(900);
+    E.perso.salvo = { ...E.perso.form };
+    fecharFolha(true);
+    aplicarCor(E.perso.salvo.cor);
+    raiz.dataset.forma = E.perso.salvo.forma; $$("#seg-forma button").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.v === E.perso.salvo.forma)));
+    render(false); toast("sucesso", "Personalização salva.");
+  });
+
+  /* ---------- Fundos ---------- */
+  const RUIDO = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+  function fundoCss(k, h, escala) {
+    const s = escala ? .45 : 1, px = n => Math.round(n * s) + "px";
+    const base = rgbHex(mix(hexRgb("#F7F7F9"), hexRgb(h[500]), .03));
+    const L = (img, extra = "") => `background-color:${base};background-image:${img.join(",")};background-repeat:no-repeat;${extra}`;
+    switch (k) {
+      case "bolhas": return L([`radial-gradient(${px(240)} ${px(220)} at 8% 0px, ${rgba(h[400], .38)}, transparent 70%)`, `radial-gradient(${px(300)} ${px(280)} at 100% ${px(80)}, ${rgba(h[300], .48)}, transparent 70%)`, `radial-gradient(${px(260)} ${px(200)} at 30% ${px(300)}, ${rgba(h[200], .5)}, transparent 72%)`, `radial-gradient(${px(320)} ${px(260)} at 85% ${px(460)}, ${rgba(h[300], .26)}, transparent 72%)`]);
+      case "grade": return L([`linear-gradient(to bottom, transparent 0, transparent ${px(120)}, ${base} ${px(440)})`, `radial-gradient(${rgba(h[500], .32)} 1.2px, transparent 1.6px)`, `radial-gradient(${px(600)} ${px(300)} at 50% 0%, ${rgba(h[200], .4)}, transparent 72%)`], `background-size:100% 100%, ${px(18)} ${px(18)}, 100% 100%;background-repeat:no-repeat, repeat, no-repeat;background-position:0 0, ${px(9)} ${px(9)}, 0 0;`);
+      case "ondas": return L([`radial-gradient(140% ${px(360)} at 50% -${px(40)}, ${rgba(h[300], .5)}, transparent 70%)`, `linear-gradient(to bottom, ${rgba(h[200], .35)} 0, transparent ${px(280)})`]);
+      case "capa": return L([`radial-gradient(${px(420)} ${px(220)} at 90% -${px(40)}, rgba(255,255,255,.22), transparent 70%)`, `linear-gradient(160deg, ${h[500]} 0%, ${h[700]} 100%)`], `background-size:100% ${px(196)}, 100% ${px(196)};`);
+      case "malha": return L([RUIDO, `linear-gradient(to bottom, transparent 0, transparent ${px(220)}, ${base} ${px(470)})`, `radial-gradient(${px(380)} ${px(320)} at 0% 0%, ${rgba(h[400], .6)}, transparent 70%)`, `radial-gradient(${px(360)} ${px(340)} at 100% ${px(40)}, ${rgba(h[300], .7)}, transparent 70%)`, `radial-gradient(${px(320)} ${px(260)} at 55% ${px(200)}, ${rgba(h[200], .85)}, transparent 70%)`], `background-repeat:repeat, no-repeat, no-repeat, no-repeat, no-repeat;background-size:${px(160)} ${px(160)}, 100% 100%, 100% 100%, 100% 100%, 100% 100%;`);
+      case "arcos": return L([`linear-gradient(to bottom, ${rgba(base, 0)} 0, ${rgba(base, 0)} ${px(150)}, ${base} ${px(460)})`, `repeating-radial-gradient(circle at 108% -6%, transparent 0, transparent ${px(26)}, ${rgba(h[400], .34)} ${px(26)}, ${rgba(h[400], .34)} ${Math.max(1, Math.round(28 * s))}px)`, `radial-gradient(${px(340)} ${px(300)} at 100% 0, ${rgba(h[200], .55)}, transparent 70%)`]);
+      default: return `background-color:${base};`;
+    }
+  }
+  function miniAgendar(fundo, cor, forma, acao = "Agende seu horário", servico = "serviço", chaveVisual) {
+    const { hx, sobre } = rampa(cor);
+    const R = { reta: [4, 6, 10, 6], suave: [10, 14, 20, 14], redonda: [14, 20, 28, 999] }[forma] || [10, 14, 20, 14];
+    const capa = (chaveVisual || fundo) === "capa";
+    return `<div class="mini-ag${capa ? " capa" : ""}" style="--m-500:${hx[500]};--m-600:${hx[600]};--m-sobre:${sobre};--rf-sm:${R[0]}px;--rf-md:${R[1]}px;--rf-lg:${R[2]}px;--rf-botao:${R[3]}px;${fundoCss(chaveVisual || fundo, hx, true)}">
+      <div class="m-cab"><div class="m-logo">SL</div><div style="min-width:0"><div class="m-olho">${acao}</div><div class="m-nome">Studio Lume</div></div></div>
+      <div class="m-prog"><i></i><i></i><i></i><i></i></div>
+      <div class="m-tit">Escolha o ${servico}</div>
+      <div class="m-card"><div><b>Corte masculino</b><small>40 min</small></div><span>R$ 55</span></div>
+      <div class="m-card"><div><b>Corte + barba</b><small>70 min</small></div><span>R$ 85</span></div>
+      <div class="m-card"><div><b>Barba</b><small>30 min</small></div><span>R$ 40</span></div>
+      <div class="m-btn">${acao}</div></div>`;
+  }
+  const FUNDOS_NOVOS = [
+    { k: "capa", chave: "ondas", nome: "A · Capa", rec: true, txt: "Uma faixa sólida na cor da loja no topo, com o logo e o nome em branco por cima. Os cartões começam sobre a borda da faixa. É o que mais faz a página parecer da marca, como a capa de um perfil.", custo: "Muda o cabeçalho do agendar quando escolhida: texto claro sobre a cor (o contraste vem do --sobre-primaria, que já existe)." },
+    { k: "malha", chave: "bolhas", nome: "B · Malha com grão", txt: "Três tons da rampa que se misturam no topo, mais fortes que a Aurora, com uma textura de grão muito fina por cima. O grão tira o ar de \"gradiente de computador\".", custo: "Só o fundo. O grão é um SVG pequeno embutido no CSS, sem imagem externa." },
+    { k: "arcos", chave: "grade", nome: "C · Arcos", txt: "Círculos concêntricos de traço fino saindo do canto de cima, que somem até a metade da tela. Geométrico e calmo, combina com a forma Reta.", custo: "Só o fundo. Um gradiente repetido, sem imagem." },
+    { k: "aurea", chave: "aurea", nome: "D · Só o Limpo", txt: "Tirar os fundos e deixar a página lisa. O destaque vem do cabeçalho e dos botões na cor da loja.", custo: "Pede spec: a opção some da Personalização e quem escolheu um fundo volta para o Limpo." }
+  ];
+  function desenharFundos() {
+    const forma = raiz.dataset.forma || "suave";
+    $("#fundos-hoje").innerHTML = [["bolhas", "Aurora"], ["grade", "Pontilhado"], ["ondas", "Horizonte"]].map(([k, n]) =>
+      `<div class="fundo-card pq"><div class="fundo-tela">${miniAgendar(k, COR, forma)}</div><div class="fundo-nome"><h3 style="font-size:14px">${n}</h3></div></div>`).join("");
+    $("#fundos-grade").innerHTML = FUNDOS_NOVOS.map(f => `<div class="fundo-card${f.rec ? " recomendado" : ""}">
+      <div class="fundo-tela">${miniAgendar(f.k, COR, forma, undefined, undefined, f.k)}</div>
+      <div class="fundo-nome"><h3>${f.nome}</h3>${f.rec ? `<span class="tag rec">Recomendado</span>` : f.k === "aurea" ? `<span class="tag spec">Precisa de spec</span>` : ""}</div>
+      <p>${f.txt}</p>
+      <dl><dt>Chave</dt><dd><code>${f.chave}</code>${f.k === "aurea" ? " (as outras saem)" : ""}</dd><dt>Custo</dt><dd>${f.custo}</dd></dl></div>`).join("");
+  }
+
+  /* ---------- Wireframes ---------- */
+  const b = (w, h, cls = "", mk = "", extra = "") => `<div class="wf-b ${cls}" style="width:${w};height:${h}px;${extra}">${mk ? `<span class="wf-mk">${mk}</span>` : ""}</div>`;
+  const row = (...xs) => `<div class="wf-row">${xs.join("")}</div>`;
+  const rodapeNav = `<div class="wf-rodape">${b("26px", 22, "forte", "")}${b("26px", 22)}${b("26px", 22)}${b("26px", 22)}${b("26px", 22)}</div>`;
+  const cabWf = (mk = "") => row(b("26px", 26, "forte"), b("50%", 12, "", mk), `<span style="flex:1"></span>`, b("16px", 16, "claro"), b("16px", 16, "claro"), b("16px", 16, "claro"));
+  const WF = [
+    { n: "1", nome: "Cabeçalho e abas", tela: cabWf("1") + `<div style="height:6px"></div>` + b("60%", 18, "forte") + b("90%", 10, "claro") + b("100%", 120, "borda") + b("100%", 70, "borda") + `<div class="wf-rodape"><div class="wf-b" style="width:44px;height:24px;border-radius:999px;background:var(--tinta-3);position:relative"><span class="wf-mk">2</span></div>${b("24px", 20)}${b("24px", 20)}${b("24px", 20)}${b("24px", 20)}</div>`,
+      notas: [["visual", "Logo e nome do estabelecimento; Ajuda, Conta e Sair em ícones."], ["mov", "Pílula da aba ativa, que desliza entre as abas."]] },
+    { n: "2", nome: "Agenda", tela: cabWf() + row(b("40%", 18, "forte"), `<span style="flex:1"></span>`, b("28%", 22, "borda")) + b("100%", 30, "borda", "1") + row(b("16%", 40, "forte"), b("16%", 40, "borda"), b("16%", 40, "borda"), b("16%", 40, "borda", "2"), b("16%", 40, "borda")) +
+      `<div class="wf-b borda" style="width:100%;height:210px;position:relative">${b("40%", 34, "claro", "", "position:absolute;left:14%;top:20px")}${b("40%", 46, "claro", "3", "position:absolute;left:58%;top:60px")}<div style="position:absolute;left:0;right:0;top:118px;border-top:2px dashed var(--tinta-3)"><span class="wf-mk" style="right:auto;left:-6px">4</span></div>${b("40%", 30, "claro", "", "position:absolute;left:14%;top:140px")}</div>` + rodapeNav,
+      notas: [["visual", "Profissional no mesmo Combobox, com 44 px."], ["visual", "Faixa de dias nova (#226): escolhido escuro, ponto nos dias com atendimento."], ["visual", "Atendimento com o fundo claro da cor do profissional."], ["spec", "Linha do agora, só no dia de hoje."]] },
+    { n: "3", nome: "Detalhe da reserva", tela: `<div class="wf-veu"></div><div class="wf-folha">${b("14%", 4, "", "", "align-self:center")}${b("55%", 16, "forte")}${row(b("28%", 22, "forte", "1"), b("40%", 10, "claro"))}${row(b("45%", 10), `<span style="flex:1"></span>`, b("28%", 24, "borda", "2"))}${b("100%", 34, "claro")}${b("100%", 22, "claro")}<div class="wf-b borda" style="width:100%;height:110px;position:relative">${b("40%", 22, "borda", "3", "position:absolute;right:8px;top:8px;width:30%")}</div><div style="margin-top:auto;display:flex;justify-content:flex-end">${b("42%", 26, "borda", "4")}</div></div>`,
+      notas: [["visual", "Hora em destaque e a data, abaixo do nome."], ["visual", "Telefone e WhatsApp, anotação e pagamento, na ordem de hoje."], ["mov", "Reagendar abre o seletor dentro do item, com altura animada."], ["visual", "Cancelar ou Marcar falta no rodapé, à direita."]] },
+    { n: "4", nome: "Clientes", tela: cabWf() + row(b("40%", 18, "forte"), `<span style="flex:1"></span>`, b("30%", 22, "borda")) + b("100%", 34, "borda", "1") +
+      [0, 1, 2, 3].map(i => `<div class="wf-b borda" style="width:100%;height:66px;display:flex;align-items:center;gap:8px;padding:0 8px;position:relative">${b("30px", 30, "forte", "", "border-radius:50%")}<div style="flex:1;display:flex;flex-direction:column;gap:5px">${b("60%", 9)}${b("80%", 7, "claro")}${row(b("26%", 9, "", i === 0 ? "2" : ""), b("26%", 9, "claro"))}</div></div>`).join("") + row(`<span style="flex:1"></span>`, b("26%", 24, "borda"), b("26%", 24, "borda", "3")) + rodapeNav,
+      notas: [["visual", "Busca de 44 px com o ícone dentro."], ["visual", "Iniciais em círculo e contadores em pílulas."], ["visual", "Anterior e Próxima continuam, à direita."]] },
+    { n: "5", nome: "Detalhe do cliente", tela: `<div class="wf-veu"></div><div class="wf-folha" style="top:18%">${b("14%", 4, "", "", "align-self:center")}${b("55%", 16, "forte")}${b("70%", 9, "claro")}${row(b("45%", 9, "claro"), `<span style="flex:1"></span>`, b("28%", 22, "borda"))}${row(b("23%", 40, "claro", "1"), b("23%", 40, "claro"), b("23%", 40, "claro"), b("23%", 40, "claro"))}${b("100%", 40, "borda", "2")}${b("90%", 22, "claro")}${b("100%", 60, "borda", "3")}${b("100%", 60, "borda")}<div style="margin-top:auto;display:flex;justify-content:flex-end;gap:6px">${b("38%", 24, "borda")}${b("38%", 24, "borda", "4")}</div></div>`,
+      notas: [["mov", "Contadores em quatro blocos iguais, que rolam até o valor."], ["visual", "Nova anotação com Adicionar à direita; notas com traço amarelo."], ["visual", "Reserva com selo e valor à direita; Marcar falta e Abrir embaixo."], ["visual", "Juntar e Eliminar no rodapé, só para o dono, como hoje."]] },
+    { n: "6", nome: "Personalização", tela: cabWf() + row(b("50%", 18, "forte"), `<span style="flex:1"></span>`, b("34%", 16, "claro", "1")) + b("100%", 90, "borda", "2") + `<div class="wf-b borda" style="width:100%;height:220px;display:flex;flex-direction:column;gap:6px;padding:8px">${b("30%", 9)}${row(b("24%", 26, "borda"), b("50%", 26, "borda"))}${b("30%", 9)}${row(b("22%", 30, "borda", ""), b("22%", 30, "borda"), b("22%", 30, "borda"), b("22%", 30, "borda", "3"))}${b("30%", 9)}${row(b("30%", 26, "borda"), b("30%", 26, "borda"), b("30%", 26, "borda"))}</div>` +
+      `<div style="position:absolute;left:10px;right:10px;bottom:56px;height:30px;border-radius:10px;background:var(--tinta-3);"><span class="wf-mk" style="right:6px">4</span></div>` + rodapeNav,
+      notas: [["mov", "Selo de alterações chega com uma pequena mola."], ["visual", "Prévia compacta antes do formulário no celular."], ["visual", "Fundo e Forma como miniaturas."], ["spec", "Barra de salvar fixa quando há alteração."]] },
+    { n: "7", nome: "Confirmar alterações", tela: `<div class="wf-veu"></div><div class="wf-folha" style="top:46%">${b("14%", 4, "", "", "align-self:center")}${b("60%", 16, "forte")}${b("75%", 9, "claro")}${[0, 1].map(i => `<div class="wf-b borda" style="width:100%;height:44px;display:flex;flex-direction:column;gap:6px;padding:7px;position:relative">${b("30%", 6, "claro")}${row(b("26%", 12, "claro"), b("8%", 6), b("26%", 12, "forte", i === 0 ? "1" : ""))}</div>`).join("")}<div style="margin-top:auto;display:flex;justify-content:flex-end;gap:6px">${b("28%", 26, "borda")}${b("42%", 26, "forte", "2")}</div></div>`,
+      notas: [["mov", "As linhas do \"de → para\" entram em cascata."], ["mov", "Confirmar mostra uma barra de progresso no botão e o toast confirma."]] }
+  ];
+  const nomesTag = { visual: "Visual", mov: "Movimento", spec: "Spec" };
+  $("#wf-grade").innerHTML = WF.map(w => `<div class="wf"><div class="wf-fone">${w.tela}</div><div class="wf-nome"><small>${w.n}</small><h3>${w.nome}</h3></div>
+    <ul class="wf-notas">${w.notas.map(([t, txt], i) => `<li><span class="n">${i + 1}</span><span><span class="tag ${t}">${nomesTag[t]}</span>${txt}</span></li>`).join("")}</ul></div>`).join("");
+
+  /* ---------- Catálogo de movimento ---------- */
+  const MOV = [
+    { t: "Pílula da aba", dur: "--dur-base · 240ms", curva: "--ease-saida", p: "A pílula atrás do ícone vai até a aba tocada. A cor do ícone muda em 160 ms.",
+      html: `<div class="nav" style="position:relative;inset:auto;width:100%;max-width:260px;border-radius:14px;padding:6px;grid-template-columns:repeat(4,1fr);border:1px solid var(--a-linha)"><span class="nav-pilula" data-pil style="top:6px;width:44px"></span>${["agenda", "clientes", "servicos", "profissionais"].map(k => `<span class="nav-item" style="padding:2px 0"><span class="ic">${ic(k, 20)}</span></span>`).join("")}</div>`,
+      play(el) { const it = el.querySelectorAll(".nav-item"), pil = el.querySelector("[data-pil]"); let i = 0; const go = () => { it.forEach((x, j) => x.toggleAttribute("aria-current", j === i)); pil.style.transform = `translateX(${it[i].offsetLeft + it[i].offsetWidth / 2 - 22 - 6}px)`; }; go(); [1, 2, 3, 0].forEach((n, k) => setTimeout(() => { i = n; go(); }, (k + 1) * 600 * VEL)); } },
+    { t: "Troca de dia", dur: "--dur-base · 240ms", curva: "--ease-saida", p: "A grade entra pelo lado do dia escolhido. Um movimento só: o dia antigo não sai animado.",
+      html: `<div style="width:100%;max-width:240px;overflow:hidden"><div data-g style="display:flex;gap:6px">${[0, 1, 2].map(i => `<div style="flex:1;height:96px;border-radius:10px;background:var(--a-sup);border:1px solid var(--a-linha);position:relative"><i style="position:absolute;left:4px;right:4px;top:${12 + i * 18}px;height:26px;border-radius:6px;background:var(--p-50);box-shadow:inset 3px 0 0 var(--p-500)"></i></div>`).join("")}</div></div>`,
+      play(el) { const g = el.querySelector("[data-g]"); let d = 1; const go = () => { g.classList.remove("colunas", "entra"); g.offsetHeight; g.style.setProperty("--dir", d); g.classList.add("colunas", "entra"); d *= -1; }; go(); setTimeout(go, 700 * VEL); } },
+    { t: "Esqueleto e cascata", dur: "300ms + 40ms/item", curva: "--ease-saida", p: "Na primeira carga da lista de clientes. Até seis itens em cascata; o resto chega junto.",
+      html: `<div data-l style="width:100%;max-width:240px"></div>`,
+      play(el) { const l = el.querySelector("[data-l]"); l.innerHTML = `<div class="lista">${[0, 1, 2].map(() => `<div class="esq" style="height:30px;border-radius:10px"></div>`).join("")}</div>`; setTimeout(() => { l.innerHTML = `<div class="lista cascata">${["Bruno Alves", "Patrícia Gomes", "Ana Souza"].map((n, i) => `<div style="--i:${i};height:30px;border-radius:10px;background:var(--a-sup);border:1px solid var(--a-linha);display:flex;align-items:center;gap:8px;padding:0 8px;font-size:12px;font-weight:600"><span class="av" style="width:20px;height:20px;font-size:9px">${iniciais(n)}</span>${n}</div>`).join("")}</div>`; }, 800 * VEL); } },
+    { t: "Folha que sobe", dur: "--dur-lenta · 360ms", curva: "--ease-saida", p: "Detalhe da reserva, do cliente, Mais e confirmação. Arrastar para baixo mais de 90 px fecha.",
+      html: `<div style="width:100%;max-width:200px;height:116px;border-radius:12px;background:var(--a-sup);border:1px solid var(--a-linha);position:relative;overflow:hidden"><div data-v class="veu" style="z-index:1"></div><div data-f class="folha" style="z-index:2;max-height:70%;height:70%;border-radius:16px 16px 0 0"><div class="folha-alca" style="padding:6px 0"><i style="width:26px;height:4px"></i></div></div></div>`,
+      play(el) { const f = el.querySelector("[data-f]"), v = el.querySelector("[data-v]"); f.classList.remove("aberta"); v.classList.remove("aberto"); f.offsetHeight; requestAnimationFrame(() => { f.classList.add("aberta"); v.classList.add("aberto"); }); setTimeout(() => { f.classList.remove("aberta"); v.classList.remove("aberto"); }, 1500 * VEL); } },
+    { t: "Reagendar expande", dur: "--dur-base · 240ms", curva: "--ease-saida", p: "O seletor abre dentro do item, sem empurrar a folha de uma vez. O horário escolhido pulsa com mola.",
+      html: `<div class="item-res" style="width:100%;max-width:230px;background:var(--a-sup)"><div class="item-res-cab" style="padding:8px 10px"><b style="font-size:12px">10:20 · Corte + barba</b></div><div class="expande" data-e><div><div class="picker" style="margin:0 10px;padding:8px 0"><div class="slots" style="grid-template-columns:repeat(3,1fr)"><button class="slot" style="height:26px;font-size:11px">13:00</button><button class="slot" data-s style="height:26px;font-size:11px">14:40</button><button class="slot" style="height:26px;font-size:11px">15:20</button></div></div></div></div></div>`,
+      play(el) { const e = el.querySelector("[data-e]"), s = el.querySelector("[data-s]"); e.classList.remove("aberto"); s.setAttribute("aria-pressed", "false"); setTimeout(() => e.classList.add("aberto"), 200 * VEL); setTimeout(() => s.setAttribute("aria-pressed", "true"), 700 * VEL); } },
+    { t: "Toast", dur: "entra 360ms · sai 160ms", curva: "--ease-saida / --ease-entrada", p: "Sobe acima da barra de navegação. A linha embaixo mostra os 3,8 s que faltam; tocar fecha antes.",
+      html: `<div data-t style="width:100%;max-width:240px;height:100%;position:relative"></div>`,
+      play(el) { const c = el.querySelector("[data-t]"); c.innerHTML = ""; const t = document.createElement("div"); t.className = "toast sucesso"; t.style.cssText = "position:absolute;left:0;right:0;bottom:6px;font-size:13px;padding:9px 12px"; t.innerHTML = `<span>Personalização salva.</span><i class="tempo" style="animation-duration:${2200 * VEL}ms"></i>`; c.appendChild(t); setTimeout(() => t.classList.add("sai"), 2200 * VEL); } },
+    { t: "Selo de alterações", dur: "--dur-base · 240ms", curva: "--ease-mola", p: "Aparece uma vez, na primeira alteração do formulário. O cartão ganha a borda amarela junto.",
+      html: `<div data-b class="cartao" style="width:100%;max-width:240px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:10px 12px;transition:box-shadow var(--dur-base) var(--ease-saida)"><b style="font-family:var(--f-titulo);font-size:15px">Personalização</b><span data-s></span></div>`,
+      play(el) { const s = el.querySelector("[data-s]"), c = el.querySelector("[data-b]"); s.innerHTML = ""; c.style.boxShadow = "none"; setTimeout(() => { s.innerHTML = `<span class="badge-pend" style="font-size:10.5px">● Não salvas</span>`; c.style.boxShadow = "0 0 0 2px var(--a-aviso-borda)"; }, 300 * VEL); } },
+    { t: "Contadores do cliente", dur: "--dur-rola · 420ms", curva: "--ease-saida", p: "Rolam de zero até o valor quando o detalhe chega. Só na abertura, nunca a cada atualização.",
+      html: `<dl class="contadores" style="width:100%;max-width:250px;margin:0">${[["Próximas", 1], ["Realizadas", 9], ["Faltas", 0], ["Canceladas", 1]].map(([n, v]) => `<div class="contador" style="background:var(--a-sup)"><dt><small style="font-size:9.5px">${n}</small></dt><dd style="margin:0"><b class="rola" data-v="${v}" style="font-size:20px"></b></dd></div>`).join("")}</dl>`,
+      play(el) { el.querySelectorAll("[data-v]").forEach(x => rolar(x, "0")); setTimeout(() => el.querySelectorAll("[data-v]").forEach(x => rolar(x, x.dataset.v)), 250 * VEL); } },
+    { t: "Prévia muda de cor", dur: "--dur-base · 240ms", curva: "--ease-saida", p: "Na Personalização, a prévia acompanha a cor enquanto a pessoa escolhe. O painel só muda ao salvar.",
+      html: `<div data-c style="display:flex;gap:8px;align-items:center"><span data-l style="width:42px;height:42px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:700;transition:background var(--dur-base) var(--ease-saida)">SL</span><span data-btn style="height:34px;padding:0 16px;border-radius:12px;display:grid;place-items:center;color:#fff;font-weight:600;font-size:13px;transition:background var(--dur-base) var(--ease-saida)">Agendar</span></div>`,
+      play(el) { const cs = ["#0E7C66", "#BE185D", "#C2410C", COR]; const set = c => { el.querySelector("[data-l]").style.background = c; el.querySelector("[data-btn]").style.background = c; }; set(COR); cs.forEach((c, i) => setTimeout(() => set(c), (i + 1) * 450 * VEL)); } }
+  ];
+  $("#mov-grade").innerHTML = MOV.map((m, i) => `<div class="mov"><div class="mov-cab"><h3>${m.t}</h3><button type="button" class="repetir" data-play="${i}">Repetir</button></div>
+    <div class="mov-palco" id="mov-${i}">${m.html}</div><p>${m.p}</p><dl class="mov-meta"><dt>Duração</dt><dd>${m.dur}</dd><dt>Curva</dt><dd>${m.curva}</dd></dl></div>`).join("");
+  $("#mov-grade").addEventListener("click", e => { const b = e.target.closest("[data-play]"); if (!b) return; const i = +b.dataset.play; const p = $(`#mov-${i}`); p.innerHTML = MOV[i].html; MOV[i].play(p); });
+
+  /* ---------- Início ---------- */
+  aplicarCor("#6366F1");
+  render(false);
+  posicionarIndicadores();
+  MOV.forEach((m, i) => { try { m.play($(`#mov-${i}`)); } catch (e) {} });
+  window.addEventListener("resize", posicionarIndicadores);
+  try { document.fonts.ready.then(posicionarIndicadores); } catch (e) {}
+})();
+</script>

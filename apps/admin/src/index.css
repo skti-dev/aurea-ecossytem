@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * core/0049 — base visual do admin (rodada 3 da repaginação).
+ *
+ * Forma FIXA em "suave", como o painel (C2 da 0048): os raios de `VALORES_FORMA.suave` (@aurea/ui), com o botão em
+ * 12 px. A cor NÃO entra aqui: o admin nunca seta as variáveis da rampa (CR4), e o `guardas.gate.spec.ts` varre este
+ * arquivo também.
+ */
+@layer base {
+  :root {
+    --raio-sm: 10px;
+    --raio-md: 14px;
+    --raio-lg: 20px;
+    --raio-botao: 12px;
+  }
+
+  body {
+    @apply font-sans antialiased;
+  }
+}
+
+/*
+ * Keyframes LOCAIS, fora de `@layer`: o Tailwind só emite um keyframe do preset quando acha a utilidade `animate-*`
+ * correspondente, e estes são usados por classes próprias e por `animate-[...]` arbitrário. Toda entrada termina sem
+ * `transform` (`backwards`), para nenhum ancestral virar bloco de contenção dos diálogos `fixed`.
+ */
+@keyframes admin-esmaece {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes admin-cresce {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes admin-toast-entra {
+  from {
+    opacity: 0;
+    transform: translateY(var(--deslocamento-toast, 16px));
+  }
+}
+@keyframes admin-tempo {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+@keyframes admin-dialogo {
+  from {
+    opacity: 0;
+    transform: translateY(var(--deslocamento-y, 8px)) scale(var(--escala-dialogo, 0.97));
+  }
+}
+
+@layer utilities {
+  /* Troca de tela: só um esmaecer curto (as áreas são irmãs, sem deslize lateral). */
+  .entra-tela {
+    animation: admin-esmaece 160ms ease-out backwards;
+  }
+  .veu-entra {
+    animation: admin-esmaece 160ms ease-out backwards;
+  }
+  .dialogo-entra {
+    animation: admin-dialogo 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .toast-entra {
+    animation: admin-toast-entra 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .toast-tempo {
+    animation: admin-tempo 3800ms linear forwards;
+  }
+  .barra-cresce {
+    transform-origin: left;
+    animation: admin-cresce 360ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+}
+
+/* Movimento reduzido: nada se desloca nem escala (as entradas leem estas vars), a barra do Resumo só aparece e a linha
+   de tempo do toast fica parada. As demais escalas usam `motion-safe:` nos componentes. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --deslocamento-y: 0px;
+    --deslocamento-toast: 0px;
+    --escala-dialogo: 1;
+  }
+  .barra-cresce {
+    animation-name: admin-esmaece;
+  }
+  .toast-tempo {
+    animation: none;
+  }
+}

@@ -1,0 +1,32 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * core/0047 — base visual do agendar.
+ *
+ * Forma "suave" (a padrão) já no :root: o carregamento e as telas de indisponível nascem com os cantos certos. O
+ * `TemaTenant` sobrescreve com a forma do estabelecimento por `varsDaForma` (mapa fixo) e, ao sair, devolve a esta.
+ * Os valores são os de `VALORES_FORMA.suave` (@aurea/ui).
+ */
+@layer base {
+  :root {
+    --raio-sm: 10px;
+    --raio-md: 14px;
+    --raio-lg: 20px;
+    --raio-botao: 14px;
+  }
+
+  body {
+    @apply bg-gray-50 font-sans text-gray-900 antialiased;
+  }
+}
+
+/* Movimento reduzido: nada se desloca. As animações de entrada leem estas vars; escala, tremor e pulso já usam
+   `motion-safe:` nos componentes. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --deslocamento: 0px;
+    --deslocamento-y: 0px;
+  }
+}

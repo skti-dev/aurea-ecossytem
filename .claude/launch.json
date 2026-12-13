@@ -1,0 +1,32 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "painel-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@aurea/painel", "exec", "vite", "--port", "5273", "--strictPort"],
+      "port": 5273,
+      "env": {
+        "VITE_API_URL": "http://localhost:3333"
+      }
+    },
+    {
+      "name": "agendar-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@aurea/agendar", "exec", "vite", "--port", "5274", "--strictPort"],
+      "port": 5274,
+      "env": {
+        "VITE_API_URL": "http://localhost:3333"
+      }
+    },
+    {
+      "name": "admin-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "@aurea/admin", "exec", "vite", "--port", "5175", "--strictPort"],
+      "port": 5175,
+      "env": {
+        "VITE_API_URL": "http://localhost:3333"
+      }
+    }
+  ]
+}

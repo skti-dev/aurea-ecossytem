@@ -1,0 +1,41 @@
+# Dependências
+node_modules/
+.pnpm-store/
+
+# Build / cache
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+coverage/
+
+# Ambiente (nunca versionar segredos)
+# Ignora todos os .env reais e libera apenas as variantes *.example versionáveis.
+.env
+.env.*
+!.env.example
+!.env.dev.example
+!.env.prod.example
+
+# Credenciais baixadas pela UI (nunca versionar)
+# Os 10 códigos de recuperação da área administrativa são baixados com nome FIXO
+# (`PassoCodigos.tsx`, const ARQUIVO). Se o navegador salvar na pasta do projeto, eles ficam
+# a um `git add -A` de virar commit. A tela já avisa que o arquivo fica em claro no disco;
+# esta linha impede que "em claro no disco" vire "em claro no repositório".
+aurea-codigos-de-recuperacao.txt
+
+# Prisma
+apps/api/prisma/*.db
+apps/api/prisma/migrations/dev.db*
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Editor / SO
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

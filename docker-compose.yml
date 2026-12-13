@@ -1,0 +1,26 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: aurea-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aurea
+      POSTGRES_PASSWORD: aurea
+      POSTGRES_DB: aurea
+    # Host na 5433 para conviver com outro Postgres local (ex.: 5432 em uso).
+    ports:
+      - "5433:5432"
+    volumes:
+      - aurea_pgdata:/var/lib/postgresql/data
+
+  # Redis para o hold de reserva do agendamento (0003): trava atômica do slot
+  # durante o checkout (SET NX + TTL). Host na 6380 para conviver com Redis local.
+  redis:
+    image: redis:7-alpine
+    container_name: aurea-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+
+volumes:
+  aurea_pgdata:

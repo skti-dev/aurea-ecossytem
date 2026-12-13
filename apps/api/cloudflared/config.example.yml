@@ -1,0 +1,14 @@
+# Exemplo de config do Cloudflare Tunnel para @aurea/api.
+# O arquivo REAL fica fora do repo, em:
+#   %USERPROFILE%\.cloudflared\config-seabratechapi.yml
+# O script `dev:tunnel` roda: cloudflared --config <esse-caminho> tunnel run
+#
+# IMPORTANTE: `tunnel` deve ser o nome/ID do tunnel dono do credentials-file
+# abaixo. Se não casarem, o cloudflared recusa a subir.
+tunnel: <NOME-DO-TUNNEL-DA-API>
+credentials-file: %USERPROFILE%\.cloudflared\<UUID-DO-TUNNEL-DA-API>.json
+
+ingress:
+  - hostname: seabratech-api.exemplo.dev
+    service: http://localhost:3333
+  - service: http_status:404

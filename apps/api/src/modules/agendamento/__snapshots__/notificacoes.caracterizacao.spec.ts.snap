@@ -1,0 +1,277 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > cancelamento · branco neutro 1`] = `
+{
+  "conteudo": {
+    "assunto": "Agendamento cancelado — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFFFFF" height="64" style="background:#FFFFFF;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Seu agendamento em Salão X foi cancelado. Detalhes:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Seu agendamento em Salão X foi cancelado. Detalhes:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > cancelamento · padrão 1`] = `
+{
+  "conteudo": {
+    "assunto": "Agendamento cancelado — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#6366F1" height="64" style="background:#6366F1;height:64px;padding:0 20px;color:#FFFFFF;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Seu agendamento em Salão X foi cancelado. Detalhes:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Seu agendamento em Salão X foi cancelado. Detalhes:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > cancelamento · quase branco 1`] = `
+{
+  "conteudo": {
+    "assunto": "Agendamento cancelado — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFD700" height="64" style="background:#FFD700;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Seu agendamento em Salão X foi cancelado. Detalhes:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Seu agendamento em Salão X foi cancelado. Detalhes:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > confirmacao · branco neutro 1`] = `
+{
+  "conteudo": {
+    "assunto": "Agendamento confirmado — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFFFFF" height="64" style="background:#FFFFFF;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Seu agendamento em Salão X está confirmado. Seguem os detalhes:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul><p style="margin:20px 0"><a href="http://localhost:5174/salao-x/reserva/tok123" style="display:inline-block;background:#000000;color:#FFFFFF;padding:10px 16px;border-radius:8px;text-decoration:none">Ver, remarcar ou cancelar</a></p><p style="margin:0 0 8px;color:#555">Ou copie e cole este endereço no navegador:</p><p style="margin:0 0 24px;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;color:#555">http://localhost:5174/salao-x/reserva/tok123</p></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Seu agendamento em Salão X está confirmado. Seguem os detalhes:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+
+Para ver, remarcar ou cancelar, acesse: http://localhost:5174/salao-x/reserva/tok123",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > confirmacao · padrão 1`] = `
+{
+  "conteudo": {
+    "assunto": "Agendamento confirmado — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#6366F1" height="64" style="background:#6366F1;height:64px;padding:0 20px;color:#FFFFFF;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Seu agendamento em Salão X está confirmado. Seguem os detalhes:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul><p style="margin:20px 0"><a href="http://localhost:5174/salao-x/reserva/tok123" style="display:inline-block;background:#6366F1;color:#FFFFFF;padding:10px 16px;border-radius:8px;text-decoration:none">Ver, remarcar ou cancelar</a></p><p style="margin:0 0 8px;color:#555">Ou copie e cole este endereço no navegador:</p><p style="margin:0 0 24px;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;color:#555">http://localhost:5174/salao-x/reserva/tok123</p></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Seu agendamento em Salão X está confirmado. Seguem os detalhes:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+
+Para ver, remarcar ou cancelar, acesse: http://localhost:5174/salao-x/reserva/tok123",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > confirmacao · quase branco 1`] = `
+{
+  "conteudo": {
+    "assunto": "Agendamento confirmado — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFD700" height="64" style="background:#FFD700;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Seu agendamento em Salão X está confirmado. Seguem os detalhes:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul><p style="margin:20px 0"><a href="http://localhost:5174/salao-x/reserva/tok123" style="display:inline-block;background:#FFD700;color:#111111;border:1px solid #111111;padding:10px 16px;border-radius:8px;text-decoration:none">Ver, remarcar ou cancelar</a></p><p style="margin:0 0 8px;color:#555">Ou copie e cole este endereço no navegador:</p><p style="margin:0 0 24px;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;color:#555">http://localhost:5174/salao-x/reserva/tok123</p></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Seu agendamento em Salão X está confirmado. Seguem os detalhes:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+
+Para ver, remarcar ou cancelar, acesse: http://localhost:5174/salao-x/reserva/tok123",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > lembrete · branco neutro 1`] = `
+{
+  "conteudo": {
+    "assunto": "Lembrete do seu agendamento — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFFFFF" height="64" style="background:#FFFFFF;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Passando para lembrar do seu agendamento em Salão X:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul><p style="margin:20px 0"><a href="http://localhost:5174/salao-x/reserva/tok123" style="display:inline-block;background:#000000;color:#FFFFFF;padding:10px 16px;border-radius:8px;text-decoration:none">Ver, remarcar ou cancelar</a></p><p style="margin:0 0 8px;color:#555">Ou copie e cole este endereço no navegador:</p><p style="margin:0 0 24px;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;color:#555">http://localhost:5174/salao-x/reserva/tok123</p></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Passando para lembrar do seu agendamento em Salão X:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+
+Para ver, remarcar ou cancelar, acesse: http://localhost:5174/salao-x/reserva/tok123",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > lembrete · padrão 1`] = `
+{
+  "conteudo": {
+    "assunto": "Lembrete do seu agendamento — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#6366F1" height="64" style="background:#6366F1;height:64px;padding:0 20px;color:#FFFFFF;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Passando para lembrar do seu agendamento em Salão X:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul><p style="margin:20px 0"><a href="http://localhost:5174/salao-x/reserva/tok123" style="display:inline-block;background:#6366F1;color:#FFFFFF;padding:10px 16px;border-radius:8px;text-decoration:none">Ver, remarcar ou cancelar</a></p><p style="margin:0 0 8px;color:#555">Ou copie e cole este endereço no navegador:</p><p style="margin:0 0 24px;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;color:#555">http://localhost:5174/salao-x/reserva/tok123</p></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Passando para lembrar do seu agendamento em Salão X:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+
+Para ver, remarcar ou cancelar, acesse: http://localhost:5174/salao-x/reserva/tok123",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > lembrete · quase branco 1`] = `
+{
+  "conteudo": {
+    "assunto": "Lembrete do seu agendamento — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFD700" height="64" style="background:#FFD700;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Passando para lembrar do seu agendamento em Salão X:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul><p style="margin:20px 0"><a href="http://localhost:5174/salao-x/reserva/tok123" style="display:inline-block;background:#FFD700;color:#111111;border:1px solid #111111;padding:10px 16px;border-radius:8px;text-decoration:none">Ver, remarcar ou cancelar</a></p><p style="margin:0 0 8px;color:#555">Ou copie e cole este endereço no navegador:</p><p style="margin:0 0 24px;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;color:#555">http://localhost:5174/salao-x/reserva/tok123</p></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Passando para lembrar do seu agendamento em Salão X:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+
+Para ver, remarcar ou cancelar, acesse: http://localhost:5174/salao-x/reserva/tok123",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > reagendamento · branco neutro 1`] = `
+{
+  "conteudo": {
+    "assunto": "Agendamento remarcado — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFFFFF" height="64" style="background:#FFFFFF;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Seu agendamento em Salão X foi remarcado. Novos horários:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul><p style="margin:20px 0"><a href="http://localhost:5174/salao-x/reserva/tok123" style="display:inline-block;background:#000000;color:#FFFFFF;padding:10px 16px;border-radius:8px;text-decoration:none">Ver, remarcar ou cancelar</a></p><p style="margin:0 0 8px;color:#555">Ou copie e cole este endereço no navegador:</p><p style="margin:0 0 24px;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;color:#555">http://localhost:5174/salao-x/reserva/tok123</p></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Seu agendamento em Salão X foi remarcado. Novos horários:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+
+Para ver, remarcar ou cancelar, acesse: http://localhost:5174/salao-x/reserva/tok123",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > reagendamento · padrão 1`] = `
+{
+  "conteudo": {
+    "assunto": "Agendamento remarcado — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#6366F1" height="64" style="background:#6366F1;height:64px;padding:0 20px;color:#FFFFFF;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Seu agendamento em Salão X foi remarcado. Novos horários:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul><p style="margin:20px 0"><a href="http://localhost:5174/salao-x/reserva/tok123" style="display:inline-block;background:#6366F1;color:#FFFFFF;padding:10px 16px;border-radius:8px;text-decoration:none">Ver, remarcar ou cancelar</a></p><p style="margin:0 0 8px;color:#555">Ou copie e cole este endereço no navegador:</p><p style="margin:0 0 24px;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;color:#555">http://localhost:5174/salao-x/reserva/tok123</p></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Seu agendamento em Salão X foi remarcado. Novos horários:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+
+Para ver, remarcar ou cancelar, acesse: http://localhost:5174/salao-x/reserva/tok123",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > reagendamento · quase branco 1`] = `
+{
+  "conteudo": {
+    "assunto": "Agendamento remarcado — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFD700" height="64" style="background:#FFD700;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Seu agendamento em Salão X foi remarcado. Novos horários:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul><p style="margin:20px 0"><a href="http://localhost:5174/salao-x/reserva/tok123" style="display:inline-block;background:#FFD700;color:#111111;border:1px solid #111111;padding:10px 16px;border-radius:8px;text-decoration:none">Ver, remarcar ou cancelar</a></p><p style="margin:0 0 8px;color:#555">Ou copie e cole este endereço no navegador:</p><p style="margin:0 0 24px;word-break:break-all;overflow-wrap:anywhere;word-wrap:break-word;color:#555">http://localhost:5174/salao-x/reserva/tok123</p></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Seu agendamento em Salão X foi remarcado. Novos horários:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+
+Para ver, remarcar ou cancelar, acesse: http://localhost:5174/salao-x/reserva/tok123",
+  },
+  "destino": "joao@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > reembolso · branco neutro 1`] = `
+{
+  "conteudo": {
+    "assunto": "Pagamento devolvido — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFFFFF" height="64" style="background:#FFFFFF;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Devolvemos R$ 100,00 no seu cartão.</p><p>Você cancelou dentro do prazo do estabelecimento: o valor do serviço volta, mas a taxa de pagamento online (R$ 5,61) não é devolvida.</p><p>No cartão, a devolução pode levar até 10 dias úteis para aparecer na fatura.</p><p>Seu pagamento em Salão X foi devolvido. Agendamento:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Devolvemos R$ 100,00 no seu cartão.
+Você cancelou dentro do prazo do estabelecimento: o valor do serviço volta, mas a taxa de pagamento online (R$ 5,61) não é devolvida.
+No cartão, a devolução pode levar até 10 dias úteis para aparecer na fatura.
+
+Seu pagamento em Salão X foi devolvido. Agendamento:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+",
+  },
+  "destino": "pagante@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > reembolso · padrão 1`] = `
+{
+  "conteudo": {
+    "assunto": "Pagamento devolvido — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#6366F1" height="64" style="background:#6366F1;height:64px;padding:0 20px;color:#FFFFFF;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Devolvemos R$ 100,00 no seu cartão.</p><p>Você cancelou dentro do prazo do estabelecimento: o valor do serviço volta, mas a taxa de pagamento online (R$ 5,61) não é devolvida.</p><p>No cartão, a devolução pode levar até 10 dias úteis para aparecer na fatura.</p><p>Seu pagamento em Salão X foi devolvido. Agendamento:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Devolvemos R$ 100,00 no seu cartão.
+Você cancelou dentro do prazo do estabelecimento: o valor do serviço volta, mas a taxa de pagamento online (R$ 5,61) não é devolvida.
+No cartão, a devolução pode levar até 10 dias úteis para aparecer na fatura.
+
+Seu pagamento em Salão X foi devolvido. Agendamento:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+",
+  },
+  "destino": "pagante@x.com",
+}
+`;
+
+exports[`caracterização do e-mail ao cliente (0032 — a extração do layout não muda nada) > reembolso · quase branco 1`] = `
+{
+  "conteudo": {
+    "assunto": "Pagamento devolvido — Salão X",
+    "html": "<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;border-collapse:collapse"><tr><td bgcolor="#FFD700" height="64" style="background:#FFD700;height:64px;padding:0 20px;color:#111111;font:600 18px system-ui,Arial,sans-serif">Salão X</td></tr></table><div style="font-family:system-ui,Arial,sans-serif;font-size:15px;color:#111;max-width:520px;padding-top:16px"><p>Olá!</p><p>Devolvemos R$ 100,00 no seu cartão.</p><p>Você cancelou dentro do prazo do estabelecimento: o valor do serviço volta, mas a taxa de pagamento online (R$ 5,61) não é devolvida.</p><p>No cartão, a devolução pode levar até 10 dias úteis para aparecer na fatura.</p><p>Seu pagamento em Salão X foi devolvido. Agendamento:</p><ul style="list-style:none;padding:0"><li style="margin:6px 0"><strong>Corte</strong> com Ana<br/><span style="color:#555">sexta-feira, 10 de julho às 15:00</span></li></ul></div>",
+    "remetente": "Salão X",
+    "texto": "Olá!
+
+Devolvemos R$ 100,00 no seu cartão.
+Você cancelou dentro do prazo do estabelecimento: o valor do serviço volta, mas a taxa de pagamento online (R$ 5,61) não é devolvida.
+No cartão, a devolução pode levar até 10 dias úteis para aparecer na fatura.
+
+Seu pagamento em Salão X foi devolvido. Agendamento:
+
+• Corte com Ana — sexta-feira, 10 de julho às 15:00
+",
+  },
+  "destino": "pagante@x.com",
+}
+`;
