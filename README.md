@@ -9,11 +9,13 @@ SaaS multi-tenant em monólito modular: estabelecimentos assinam módulos e o pr
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169e1?logo=postgresql&logoColor=white)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
 
+![Agenda do painel com os atendimentos do dia por profissional](docs/images/agenda.png)
+
 [Ver outros projetos no hub](https://skti-dev.github.io/portfolio-vue-3/)
 
 ## Sobre
 
-Projeto grande para estudar arquitetura de SaaS: isolamento por tenant, assinatura por módulo (entitlement), cobrança e endurecimento de superfície pública. Roda localmente com Docker (Postgres e Redis) e um seed de demonstração; cobrança e recebimentos precisam de chaves de teste do Stripe. Não há demo online.
+É o maior projeto do hub: quatro apps (api, painel do lojista, página pública de agendamento e área administrativa), cerca de 580 arquivos de código, mais de 300 arquivos de teste, 43 migrações de banco e 102 specs de funcionalidade em `specs/`. Projeto grande para estudar arquitetura de SaaS: isolamento por tenant, assinatura por módulo (entitlement), cobrança e endurecimento de superfície pública. Roda localmente com Docker (Postgres e Redis) e um seed de demonstração; cobrança e recebimentos precisam de chaves de teste do Stripe. Não há demo online.
 
 | Facilidade de uso | Status |
 |---|---|
@@ -29,6 +31,36 @@ Projeto grande para estudar arquitetura de SaaS: isolamento por tenant, assinatu
 - **Agendamento (público):** página por slug do estabelecimento, carrinho com vários serviços, reserva temporária do horário, pagamento opcional, acesso às próprias reservas por código.
 - **Área administrativa:** visão entre tenants com resumo da plataforma, trilha de auditoria, suspensão e gestão de admins; login com senha e segundo fator (TOTP).
 - **Robustez:** limitadores de requisição por rede, filas BullMQ para e-mails com retentativa, encerramento gracioso dos workers, fusos horários.
+
+## Imagens
+
+Capturas do ambiente local, com o estabelecimento de demonstração e clientes fictícios.
+
+### Painel do lojista
+
+| Agenda | Atendimento |
+|---|---|
+| ![Agenda do dia com atendimentos por profissional](docs/images/agenda.png) | ![Detalhe de um atendimento com WhatsApp, reagendar e cancelar](docs/images/agenda-atendimento.png) |
+
+| Clientes | Ficha do cliente |
+|---|---|
+| ![Lista de clientes com próximas reservas, realizadas, canceladas e faltas](docs/images/clientes.png) | ![Ficha do cliente com contadores, anotações e histórico de reservas](docs/images/cliente.png) |
+
+| Personalização | Promoções |
+|---|---|
+| ![Personalização da página com logo, cor, fundo e forma, com prévia](docs/images/personalizacao.png) | ![Criação de promoção por serviço, período, dias da semana e horário](docs/images/promocoes.png) |
+
+### Página pública de agendamento
+
+| Serviço | Profissional | Horário | Carrinho |
+|---|---|---|---|
+| ![Escolha do serviço com preços promocionais](docs/images/agendar-1-servico.png) | ![Escolha do profissional](docs/images/agendar-2-profissional.png) | ![Escolha do dia e do horário](docs/images/agendar-3-horario.png) | ![Carrinho com o serviço escolhido e opção de adicionar outro](docs/images/agendar-4-carrinho.png) |
+
+### Área administrativa
+
+| Resumo da plataforma | Estabelecimentos |
+|---|---|
+| ![Resumo com estabelecimentos ativos, suspensos, agendamentos e assinaturas](docs/images/admin-resumo.png) | ![Lista de estabelecimentos com status, assinatura e plano](docs/images/admin-estabelecimentos.png) |
 
 ## Como usar
 
